@@ -3,7 +3,7 @@ gd++ ls: show a project overview
 # Synopsis
 
 ```sh
-gd++ ls [PATH] [--deps] [-l | -a]
+gd++ ls [PATH] [--deps] [--ids] [-l | -a]
 ```
 
 # Description
@@ -30,11 +30,15 @@ PATH
 --deps
   List every dependency in the caches, instead of counting them.
 
+--ids
+  Show the build IDs of each expanded package: the caches of `gd++ build --id`, in `.gd++build/ID`. See "Parallel builds" in `gd++ man build-cache`.
+  - With many IDs, the row wraps under the first ID. `gd++ clean --list` lists them a line each.
+
 -l, --pkgs
   Expand all packages.
 
 -a, --all
-  Show all details, like `--deps` and `--pkgs` together.
+  Show all details, like `--deps`, `--ids` and `--pkgs` together.
   Also shows `@test` classes, and lists, for each expanded package, the C++ names that it generates from `project.godot`, e.g. `Action` and its input actions. See `gd++ man project-names`.
 
 In a terminal, lines longer than its width wrap. A wrapped line goes on under its last column, e.g. under a list of names, or else under its text. Output that doesn't fit the terminal opens in the pager, like `gd++ man`'s. See "The pager" in `gd++ man cli`.
@@ -96,6 +100,7 @@ Package:
   - its bindings and spec, and its engine if it names one, marked "missing" if the project doesn't have them,
   - its GD++ syntax, marked "(nightly, not for production)" if it's 0,
   - its C++ standard, class prefix, quit timeout, test timeout and hot reload setting (see `gd++ man packages`),
+  - with `--ids` or `-a`, its build IDs, or "none",
   - its classes.
 - A collapsed package shows "missing dependencies" if it lacks any.
 
@@ -131,6 +136,7 @@ Other facts:
 gd++ ls                  # the project, with the package you're in expanded
 gd++ ls tools            # with res://tools expanded
 gd++ ls -a               # everything
+gd++ ls -l --ids         # every package's build IDs
 gd++ ls -a ~/my_game     # everything, from outside the project
 ```
 

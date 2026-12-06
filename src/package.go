@@ -47,6 +47,22 @@ func cacheGarbage(cache Path) []Path {
 	return paths
 }
 
+// buildIds returns the build IDs that have a cache in the package at root,
+// sorted.
+func buildIds(root Path) []string {
+	cache := root.Cd(packageBuildCacheDirName)
+	if !cache.IsDir() {
+		return nil
+	}
+	var ids []string
+	for _, entry := range cache.readDir() {
+		if entry.IsDir() && isBuildId(entry.Name()) {
+			ids = append(ids, entry.Name())
+		}
+	}
+	return ids
+}
+
 // cleanCache deletes cacheGarbage of the package's build cache, saying so if
 // there is any. It keeps the libraries and .gdextension files: a build only
 // overwrites them, once it succeeds.
@@ -365,11 +381,6 @@ func packageBins(root Path) []Path {
 }
 
 var packageBinRegexp = regexp.MustCompile(`^(lib.+\.(dll|so|dylib)|.+\.gdextension(\.uid)?)$`)
-
-// cleanPackage deletes packageGarbage, saying so if there is any.
-func cleanPackage(root Path, bin bool) {
-	removeGarbage(root, packageGarbage(root, bin))
-}
 
 // removeGarbage deletes garbage as a task cleaning the package at root, if
 // there is any.

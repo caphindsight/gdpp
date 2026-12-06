@@ -5,6 +5,7 @@ package main
 
 import (
 	"maps"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -318,5 +319,40 @@ func TestLsPackages(t *testing.T) {
 		if got := lsProject(LoadProject(Cwd()), pkgs, c.deps, false); got != c.want {
 			t.Errorf("deps %v: output = %q, want %q", c.deps, got, c.want)
 		}
+	}
+}
+
+func TestLsCmdIds(t *testing.T) {
+	withLsProject(t)
+	foo := NewPath("/games/my_game/foo")
+	foo.Cd(packageFileName).WriteString("bind = \"10.0.0-stable\"\nspec = \"4.3-stable\"\nsyntax = 1\n")
+	if out := captureStdout(t, (&CmdLs{}).Run); strings.Contains(out, "Build IDs") {
+		t.Errorf("output = %q, want no build IDs without --ids", out)
+	}
+	if out, want := captureStdout(t, (&CmdLs{Ids: true}).Run), "  Macro depth:         64\n  Build IDs:           none\n"; !strings.HasSuffix(out, want) {
+		t.Errorf("output = %q, want it to end with %q", out, want)
+	}
+	for _, id := range []string{"agent-2", "agent-1", "build", "x.y"} {
+		foo.Cd(packageBuildCacheDirName, id).CreateDirectory()
+	}
+	if out, want := captureStdout(t, (&CmdLs{Ids: true}).Run), "  Build IDs:           agent-1, agent-2\n"; !strings.HasSuffix(out, want) {
+		t.Errorf("output = %q, want it to end with %q", out, want)
+	}
+}
+
+func TestLsIdsWrap(t *testing.T) {
+	withLsProject(t)
+	pkg := lsPackage{Package: Package{Config: PackageConfig{Bindings: "10.0.0-stable", ApiSpec: "4.3-stable"}}, Expanded: true, ShowIds: true}
+	for i := range 12 {
+		pkg.BuildIds = append(pkg.BuildIds, "agent-"+strconv.Itoa(i))
+	}
+	rows, _ := lsPackageRows(nil, pkg)
+	got := WrapHanging(AlignColumns(rows[len(rows)-1:], "  "), 60)
+	want := "" +
+		"  Build IDs:  agent-0, agent-1, agent-2, agent-3, agent-4,\n" +
+		"              agent-5, agent-6, agent-7, agent-8, agent-9,\n" +
+		"              agent-10, agent-11\n"
+	if got != want {
+		t.Errorf("output = %q, want %q", got, want)
 	}
 }

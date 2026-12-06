@@ -18,6 +18,7 @@ type CmdLs struct {
 	Path string `arg:"positional" help:"show the project containing this path, expanding its package [default: the current directory]"`
 	All  bool   `arg:"-a,--all" help:"show all details"`
 	Deps bool   `arg:"--deps" help:"show project dependencies"`
+	Ids  bool   `arg:"--ids" help:"show the build IDs of expanded packages"`
 	Pkgs bool   `arg:"-l,--pkgs" help:"expand all packages"`
 }
 
@@ -28,6 +29,8 @@ type lsPackage struct {
 	Expanded bool
 	Classes  []lsClass
 	Names    []nameList // With --all: the C++ names that it generates from project.godot.
+	ShowIds  bool       // With --ids or --all: show BuildIds.
+	BuildIds []string
 }
 
 // lsClass is a class of a package. A zero File or Icon means the class has
@@ -67,7 +70,12 @@ func (c *CmdLs) Run() {
 		if expanded && c.All {
 			names = projectNameLists(p, pkg.Config.Names)
 		}
-		pkgs = append(pkgs, lsPackage{Package: pkg, Expanded: expanded, Classes: classes, Names: names})
+		showIds := expanded && (c.Ids || c.All)
+		var ids []string
+		if showIds {
+			ids = buildIds(pkg.Root)
+		}
+		pkgs = append(pkgs, lsPackage{Package: pkg, Expanded: expanded, Classes: classes, Names: names, ShowIds: showIds, BuildIds: ids})
 	}
 	out := lsProject(p, pkgs, c.Deps || c.All, c.All)
 	if width, _, err := term.GetSize(int(os.Stdout.Fd())); err == nil && isTerminal(os.Stdout) {
@@ -244,6 +252,13 @@ func lsPackageRows(caches []ProjectDepCache, pkg lsPackage) (rows [][]string, mi
 		[]string{lsKey("Hot reload"), onOff(pkg.HotReload())}, []string{lsKey("Macro depth"), strconv.Itoa(pkg.MacroDepth())})
 	if len(pkg.Config.Hidden) > 0 {
 		rows = append(rows, []string{lsKey("Hidden from Godot"), strings.Join(pkg.Config.Hidden, ", ")})
+	}
+	if pkg.ShowIds {
+		ids := Styled("none", Gray)
+		if len(pkg.BuildIds) > 0 {
+			ids = strings.Join(pkg.BuildIds, ", ")
+		}
+		rows = append(rows, []string{lsKey("Build IDs"), ids})
 	}
 	for i, l := range pkg.Names {
 		label := ""

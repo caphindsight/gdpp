@@ -4,6 +4,8 @@
 package main
 
 import (
+	"os"
+	"path"
 	"reflect"
 	"slices"
 	"strings"
@@ -131,5 +133,103 @@ func TestCleanHidden(t *testing.T) {
 	out := captureStderr(t, (&CmdClean{Paths: []string{"src/other"}}).Run)
 	if want := "[-] Nothing to clean.\n[-] Created res://src/other/src/.gdignore.\n"; out != want {
 		t.Errorf("output = %q, want %q", out, want)
+	}
+}
+
+// withCleanIds is withCleanFS with the build IDs agent_1 and agent_2 in
+// res://src/pkg, and agent_3 in res://.
+func withCleanIds(t *testing.T) *memFS {
+	m := withCleanFS(t, "/games/my_game")
+	for _, dir := range []string{"/games/my_game/src/pkg/.gd++build/agent_2", "/games/my_game/.gd++build/agent_3"} {
+		m.nodes[dir] = &memNode{dir: true}
+		m.nodes[dir+"/a.o"] = &memNode{}
+		m.nodes[path.Dir(dir)+"/"+gdignoreFileName] = &memNode{}
+	}
+	return m
+}
+
+// cleanLeft returns which of the build caches' a.o files are left.
+func cleanLeft(m *memFS) []string {
+	var left []string
+	for _, f := range []string{".gd++build/a.o", ".gd++build/agent_3/a.o", "src/pkg/.gd++build/a.o", "src/pkg/.gd++build/agent_1/a.o", "src/pkg/.gd++build/agent_2/a.o"} {
+		if _, ok := m.tree()["/games/my_game/"+f]; ok {
+			left = append(left, f)
+		}
+	}
+	return left
+}
+
+func TestCleanId(t *testing.T) {
+	m := withCleanIds(t)
+	out := captureStderr(t, (&CmdClean{Id: "agent_1", Paths: []string{"res://..."}}).Run)
+	if want := "[$] Running task: cleaning res://src/pkg...\n[-] Task succeeded: cleaning res://src/pkg\n"; out != want {
+		t.Errorf("output = %q, want %q", out, want)
+	}
+	if got, want := cleanLeft(m), []string{".gd++build/a.o", ".gd++build/agent_3/a.o", "src/pkg/.gd++build/a.o", "src/pkg/.gd++build/agent_2/a.o"}; !reflect.DeepEqual(got, want) {
+		t.Errorf("left = %v, want %v", got, want)
+	}
+}
+
+func TestCleanIdCustom(t *testing.T) {
+	m := withCleanIds(t)
+	out := captureStderr(t, (&CmdClean{IdCustom: true, Paths: []string{"res://..."}}).Run)
+	if want := "[$] Running task: cleaning res://...\n[-] Task succeeded: cleaning res://\n[$] Running task: cleaning res://src/pkg...\n[-] Task succeeded: cleaning res://src/pkg\n"; out != want {
+		t.Errorf("output = %q, want %q", out, want)
+	}
+	if got, want := cleanLeft(m), []string{".gd++build/a.o", "src/pkg/.gd++build/a.o"}; !reflect.DeepEqual(got, want) {
+		t.Errorf("left = %v, want %v", got, want)
+	}
+}
+
+func TestCleanIdMissing(t *testing.T) {
+	m := withCleanIds(t)
+	before := m.tree()
+	out := captureStderr(t, (&CmdClean{Id: "nope", Paths: []string{"res://..."}}).Run)
+	if want := "[-] Nothing to clean.\n"; out != want {
+		t.Errorf("output = %q, want %q", out, want)
+	}
+	if !reflect.DeepEqual(m.tree(), before) {
+		t.Errorf("tree changed, want it unchanged")
+	}
+}
+
+func TestCleanList(t *testing.T) {
+	m := withCleanIds(t)
+	before := m.tree()
+	out := captureStdout(t, (&CmdClean{List: true, Paths: []string{"res://..."}}).Run)
+	if want := "res://         agent_3\nres://src/pkg  agent_1\nres://src/pkg  agent_2\n"; out != want {
+		t.Errorf("output = %q, want %q", out, want)
+	}
+	if !reflect.DeepEqual(m.tree(), before) {
+		t.Errorf("tree changed, want it unchanged")
+	}
+	out = captureStderr(t, (&CmdClean{List: true, Paths: []string{"src/other"}}).Run)
+	if want := "[-] No build IDs.\n"; out != want {
+		t.Errorf("output = %q, want %q", out, want)
+	}
+}
+
+func TestCleanInvalid(t *testing.T) {
+	cases := map[string]struct {
+		c    CmdClean
+		want string
+	}{
+		"id":       {CmdClean{Id: "a/b"}, `"a/b" is not a valid build ID, use letters, digits, _ and -`},
+		"reserved": {CmdClean{Id: "gdpp"}, `build ID "gdpp" is reserved`},
+		"custom":   {CmdClean{Id: "a", IdCustom: true}, "--id and --id-custom cannot be used together"},
+		"list":     {CmdClean{List: true, Bin: true}, "--list cannot be used with --id, --id-custom or --bin"},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			if os.Getenv("GDPP_FAIL_HELPER") == "1" {
+				isTTY = false
+				tc.c.Run()
+				return
+			}
+			out, code := runFailHelper(t, t.Name())
+			if want := "[x] Invalid arguments: " + tc.want + ".\n"; code != 1 || out != want {
+				t.Errorf("exit code = %d, output = %q, want 1, %q", code, out, want)
+			}
+		})
 	}
 }

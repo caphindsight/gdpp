@@ -117,7 +117,8 @@ PATH...
   - Builds with different IDs never share a cache, so they can run at the same time, e.g. one per terminal or AI agent.
   - The first build with a new ID starts from scratch: it compiles godot-cpp and all the code again.
   - The libraries and the `.gdextension` file still go to the package root, whatever the ID. Parallel builds of one package overwrite each other's, when they succeed.
-  - `gd++ clean` deletes `.gd++build` with every ID's cache in it.
+  - `gd++ clean` deletes `.gd++build` with every ID's cache in it. `gd++ clean --id ID` deletes only this ID's cache, and `gd++ clean --id-custom` every ID's.
+  - `gd++ ls --ids` and `gd++ clean --list` list the IDs.
   - See "Parallel builds" in `gd++ man build-cache`.
 
 Rules:

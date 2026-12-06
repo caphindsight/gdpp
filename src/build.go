@@ -61,6 +61,12 @@ func isBuildId(id string) bool {
 	return buildIdRegexp.MatchString(id) && !slices.Contains(reservedBuildIds, id)
 }
 
+// assertBuildId asserts that the --id argument id is empty or a valid build ID.
+func assertBuildId(id string) {
+	Assert(id == "" || buildIdRegexp.MatchString(id), "Invalid arguments: %q is not a valid build ID, use letters, digits, _ and -.", id)
+	Assert(!slices.Contains(reservedBuildIds, id), "Invalid arguments: build ID %q is reserved.", id)
+}
+
 // loadPackage reads the package at root, with the build cache that --id
 // names.
 func (o BuildOptions) loadPackage(root Path) Package {
@@ -123,8 +129,7 @@ func (o BuildOptions) validate() {
 	Assert(!o.Asan || !o.Tsan, "Invalid arguments: --asan and --tsan cannot be used together.")
 	Assert(o.Jobs >= 0, "Invalid arguments: --jobs cannot be negative.")
 	Assert(o.CC == "" || compilers[o.CC] != nil, "Invalid arguments: --cc must be one of gcc, clang, msvc, clang-cl.")
-	Assert(o.Id == "" || buildIdRegexp.MatchString(o.Id), "Invalid arguments: %q is not a valid build ID, use letters, digits, _ and -.", o.Id)
-	Assert(!slices.Contains(reservedBuildIds, o.Id), "Invalid arguments: build ID %q is reserved.", o.Id)
+	assertBuildId(o.Id)
 	o.DebugOptions.validate()
 }
 

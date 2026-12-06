@@ -3,12 +3,15 @@ gd++ clean: delete build caches
 # Synopsis
 
 ```sh
-gd++ clean [PATH...] [--bin]
+gd++ clean [PATH...] [--bin] [--id ID | --id-custom]
+gd++ clean [PATH...] --list
 ```
 
 # Description
 
 - Deletes the build cache, `.gd++build`, of the package that contains each PATH, with the caches of `gd++ build --id` in it.
+- With `--id` or `--id-custom`, deletes only the caches of build IDs, `.gd++build/ID`.
+- With `--list`, lists the build IDs instead, and deletes nothing.
 - The next build starts from scratch: it copies the dependencies again, and compiles godot-cpp and all code again.
 - With `--bin`, also deletes the package's built files: every library and `.gdextension` file in its root.
 - Always safe: build caches only hold generated files.
@@ -28,14 +31,46 @@ PATH...
   Also delete all libraries and `.gdextension` files in the package roots, whatever their names: `lib*.dll`, `lib*.so`, `lib*.dylib`, `*.gdextension` and `*.gdextension.uid`.
   - So it also deletes the leftovers of a renamed package.
   - After this, Godot can't load the package until you build it again.
+  - Works with `--id` and `--id-custom` too: the libraries belong to no build ID.
+
+--id ID
+  Delete only the build cache of the build ID `ID`, `.gd++build/ID`. Keep the rest of `.gd++build`, and the caches of other IDs.
+  - Packages without that ID are left alone.
+
+--id-custom
+  Delete the build caches of all build IDs, every `.gd++build/ID`. Keep the build without an ID, the rest of `.gd++build`.
+
+--list
+  List the build IDs of the packages: a line per ID, with the package's path and the ID. Delete nothing.
+  - Packages without IDs aren't listed. With no IDs at all, it says "No build IDs.".
+  - Long lists open in the pager. Piped, it prints plain lines, e.g. for `grep`.
+  - `gd++ ls --ids` shows them too, in a row per package.
 
 # Examples
 
 ```sh
-gd++ clean                    # every package in the current directory
-gd++ clean gameplay tools     # two packages
-gd++ clean res://... --bin    # everything that builds made, in all packages
+gd++ clean                        # every package in the current directory
+gd++ clean gameplay tools         # two packages
+gd++ clean res://... --bin        # everything that builds made, in all packages
+gd++ clean --id agent-1           # only the cache of gd++ build --id agent-1
+gd++ clean res://... --id-custom  # every build ID's cache, in all packages
+gd++ clean res://... --list       # list every package's build IDs
 ```
+
+Output of `--list`:
+
+```
+res://          agent-1
+res://gameplay  agent-1
+res://gameplay  agent-2
+```
+
+# Errors
+
+- "Invalid arguments: \"a/b\" is not a valid build ID, use letters, digits, _ and -."
+- "Invalid arguments: build ID \"gdpp\" is reserved." The build cache has an entry of that name.
+- "Invalid arguments: --id and --id-custom cannot be used together."
+- "Invalid arguments: --list cannot be used with --id, --id-custom or --bin."
 
 # See also
 
