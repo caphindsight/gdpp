@@ -7,6 +7,7 @@ macro stat_struct(name, fields) {
       gd.var { name = f, type = "int", init = 0 }
     end
     gd.func { name = "total", ret = "int", annotations = { "@const" }, body = "return " .. gd.join(fields, " + ") .. ";" }
+    gd.func { name = "zero", ret = name, annotations = { "@static" }, body = "return " .. name .. "{};" }
   end }
 }
 

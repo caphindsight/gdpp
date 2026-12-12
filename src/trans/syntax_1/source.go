@@ -883,6 +883,22 @@ func info(c *classModel, t *gtype, name, usage, hint, hintString string) string 
 	return s + ")"
 }
 
+// defvals returns the default values of f's parameters, as the arguments that follow the method in its binding.
+func defvals(f *funcModel) string {
+	s := ""
+	for i, p := range f.f.Params {
+		if p.Default == nil {
+			continue
+		}
+		value := defaultName(f, p) + "()"
+		if f.params[i].enum != nil {
+			value = "static_cast<int64_t>(" + value + ")"
+		}
+		s += ", DEFVAL(" + value + ")"
+	}
+	return s
+}
+
 // bindings writes the body of _bind_methods.
 func (u *unit) bindings(w *writer, c *classModel) {
 	for _, f := range c.funcs {
@@ -895,16 +911,7 @@ func (u *unit) bindings(w *writer, c *classModel) {
 			ref = fmt.Sprintf("&%s::_gdpp_%s", c.name, f.f.Name)
 		}
 		names := paramNames(f.f.Params)
-		for i, p := range f.f.Params {
-			if p.Default == nil {
-				continue
-			}
-			value := defaultName(f, p) + "()"
-			if f.params[i].enum != nil {
-				value = "static_cast<int64_t>(" + value + ")"
-			}
-			ref += ", DEFVAL(" + value + ")"
-		}
+		ref += defvals(f)
 		switch {
 		case f.override:
 		case f.scripted():

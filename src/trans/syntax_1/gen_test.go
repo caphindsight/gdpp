@@ -162,7 +162,7 @@ func generate(t *testing.T, src string, opts meta.Options) map[string]string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, c := range u.classes {
+	for _, c := range u.documented() {
 		doc, err := DocumentClass(name, src, c.name, opts)
 		if err != nil {
 			t.Fatal(err)

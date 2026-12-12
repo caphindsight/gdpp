@@ -381,7 +381,7 @@ A bitfield's enum class is followed by `GDPP_BITFIELD(Name)`, which gives it the
 
 # Struct headers
 
-A struct NAME gets a header with the struct, followed by `GDPP_STRUCT(NAME)`, which makes godot-cpp's bindings pass it as a `Dictionary`, and a source file with its functions and its conversions to and from a `Dictionary`. See "What GD++ generates" in `gd++ man structs`.
+A struct NAME gets a header with the struct, followed by `GDPP_STRUCT(NAME)`, which makes godot-cpp's bindings pass it as a `Dictionary`, and a source file with its functions and its conversions to and from a `Dictionary`. With `@static` functions that scripts call, the header also has a class `_gdpp_statics::NAME`, which holds them. See "What GD++ generates" in `gd++ man structs`.
 
 # Registration
 

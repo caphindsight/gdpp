@@ -12,6 +12,12 @@ return strength + agility;
 #line 13 "Stats.cpp"
 }
 
+Stats Stats::zero() {
+#line 19 "input.gd++"
+return Stats{};
+#line 19 "Stats.cpp"
+}
+
 Dictionary Stats::_gdpp_fields() const {
 	Dictionary result;
 	result["strength"] = strength;
@@ -34,6 +40,10 @@ Stats Stats::_gdpp_from(const Variant &p_value) {
 	gdpp::struct_field(dict, "strength", result.strength, "Stats");
 	gdpp::struct_field(dict, "agility", result.agility, "Stats");
 	return result;
+}
+
+void Stats::_gdpp_bind_statics() {
+	ClassDB::bind_static_method("Stats", D_METHOD("zero"), &Stats::zero);
 }
 
 #undef This

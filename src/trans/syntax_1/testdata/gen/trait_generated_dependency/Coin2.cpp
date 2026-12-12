@@ -46,7 +46,7 @@ return value() * 2;
 }
 
 int64_t Coin2::base_weight() const {
-#line 42 "package/struct_macros.gd++"
+#line 43 "package/struct_macros.gd++"
  return 10;
 #line 52 "Coin2.cpp"
 }

@@ -10,6 +10,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"gd++/trans"
 )
 
 const buildPkgConfig = `bind = "4.3"
@@ -61,7 +63,7 @@ func TestGenerateBuildCache(t *testing.T) {
 	p := LoadProject(Cwd())
 	captureStderr(t, func() {
 		generateBuildCache(p, LoadPackage(Cwd()))
-		generateRegisterTypes(LoadPackage(Cwd()), nil, false)
+		generateRegisterTypes(LoadPackage(Cwd()), nil, nil, false)
 	})
 	after := subtree(m.tree(), "/games/my_game/src/pkg/.gd++build/")
 
@@ -173,7 +175,7 @@ func TestGenerateBuildCacheLogs(t *testing.T) {
 	generate := func() string {
 		return captureStderr(t, func() {
 			generateBuildCache(LoadProject(Cwd()), LoadPackage(Cwd()))
-			generateRegisterTypes(LoadPackage(Cwd()), nil, false)
+			generateRegisterTypes(LoadPackage(Cwd()), nil, nil, false)
 		})
 	}
 	sync := "[$] Running task: cleaning res://src/pkg...\n[-] Task succeeded: cleaning res://src/pkg\n[$] Running task: syncing dependencies for res://src/pkg...\n[-] Task succeeded: syncing dependencies for res://src/pkg\n"
@@ -485,7 +487,7 @@ func TestGenerateRegisterTypesAbstract(t *testing.T) {
 	withBuildFS(t)
 	pkg := NewPath("/games/my_game/src/pkg")
 	pkg.Cd(packageFileName).WriteString(strings.Replace(buildPkgConfig, "name = \"Hidden\"", "name = \"Hidden\"\n  abstract = true", 1))
-	captureStderr(t, func() { generateRegisterTypes(LoadPackage(Cwd()), nil, false) })
+	captureStderr(t, func() { generateRegisterTypes(LoadPackage(Cwd()), nil, nil, false) })
 	register := pkg.Cd(".gd++build", "__register_types__.cpp").ReadString()
 	for _, want := range []string{
 		"gdpp_is_runtime_class = false || std::is_same_v<T, Enemy> || std::is_same_v<T, Helper>;",
@@ -503,13 +505,39 @@ func TestGenerateRegisterTypesRuntimeSubclass(t *testing.T) {
 		isTTY = false
 		withBuildFS(t)
 		NewPath("/games/my_game/src/pkg/enemy/enemy.h").WriteString("class Helper : public Actor {};\n")
-		generateRegisterTypes(LoadPackage(Cwd()), nil, false)
+		generateRegisterTypes(LoadPackage(Cwd()), nil, nil, false)
 		return
 	}
 	out, code := runFailHelper(t, "TestGenerateRegisterTypesRuntimeSubclass")
 	want := "[x] Class Helper extends Actor, which isn't a runtime class, so it needs tool or abstract too: Godot doesn't let runtime classes extend it. " +
 		"Set one with e.g. `gd++ init res://src/pkg --class Helper --update --tool`.\n"
 	if code != 1 || out != want {
+		t.Errorf("exit code = %d, output = %q, want 1, %q", code, out, want)
+	}
+}
+
+func TestGenerateRegisterTypesStaticStructs(t *testing.T) {
+	m := withBuildFS(t)
+	hit := []gdppClass{{trans.Declaration{Name: "Hit", Kind: trans.StructDecl, Statics: true}, gdppFile{File: Cwd().Cd("hit.gd++")}}}
+	captureStderr(t, func() { generateRegisterTypes(LoadPackage(Cwd()), nil, hit, false) })
+	register := m.tree()["/games/my_game/src/pkg/.gd++build/__register_types__.cpp"]
+	for _, want := range []string{`#include "Hit.h"`, "#include <gd++/syntax_", "\tGDREGISTER_ABSTRACT_CLASS(_gdpp_statics::Hit);\n"} {
+		if !strings.Contains(register, want) {
+			t.Errorf("__register_types__.cpp = %s\nwant it to contain %q", register, want)
+		}
+	}
+}
+
+func TestGenerateRegisterTypesStaticStructClash(t *testing.T) {
+	if os.Getenv("GDPP_FAIL_HELPER") == "1" {
+		isTTY = false
+		withBuildFS(t)
+		enemy := []gdppClass{{trans.Declaration{Name: "Enemy", Kind: trans.StructDecl, Statics: true}, gdppFile{File: Cwd().Cd("enemy.gd++")}}}
+		generateRegisterTypes(LoadPackage(Cwd()), nil, enemy, false)
+		return
+	}
+	out, code := runFailHelper(t, "TestGenerateRegisterTypesStaticStructClash")
+	if want := "[x] Struct Enemy is declared in res://src/pkg/enemy.gd++, and class Enemy in res://src/pkg/.gd++pkg.\n"; code != 1 || out != want {
 		t.Errorf("exit code = %d, output = %q, want 1, %q", code, out, want)
 	}
 }

@@ -265,10 +265,10 @@ Functions of structs take:
   Make the function a const method, which doesn't change the fields.
 
 @static
-  Make the function static: it has no struct, e.g. a factory, and isn't in the struct's `Dictionary`.
+  Make the function static: it has no struct, e.g. a factory, and isn't in the struct's `Dictionary`. Scripts call it on the struct's name, e.g. `Hit.none()`.
 
 @private
-  Keep the function out of the struct's `Dictionary`: only C++ code calls it.
+  Keep the function out of the struct's `Dictionary`, or with `@static`, out of the struct's class: only C++ code calls it.
 
 See `gd++ man structs`.
 

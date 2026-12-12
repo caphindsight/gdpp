@@ -35,15 +35,45 @@ DamageKind Hit::set_kind(DamageKind k) {
 }
 
 Hit Hit::none() {
-#line 30 "input.gd++"
+#line 31 "input.gd++"
  return Hit{};
 #line 41 "Hit.cpp"
 }
 
-void Hit::clamp() {
-#line 31 "input.gd++"
- GDPP_ASSERT_VOID("damage >= 0", damage >= 0);
+int64_t Hit::_gdpp_default_of_damage() {
+#line 33 "input.gd++"
+	return 2;
 #line 47 "Hit.cpp"
+}
+
+Spot Hit::_gdpp_default_of_from() {
+#line 33 "input.gd++"
+	return Spot{};
+#line 53 "Hit.cpp"
+}
+
+Hit Hit::of(DamageKind k, int64_t damage, const Spot &from) {
+#line 33 "input.gd++"
+
+    Hit hit;
+    hit.damage = damage;
+    hit.kind = k;
+    hit.spot = from;
+    return hit;
+
+#line 65 "Hit.cpp"
+}
+
+int64_t Hit::internal() {
+#line 40 "input.gd++"
+ return 0;
+#line 71 "Hit.cpp"
+}
+
+void Hit::clamp() {
+#line 41 "input.gd++"
+ GDPP_ASSERT_VOID("damage >= 0", damage >= 0);
+#line 77 "Hit.cpp"
 }
 
 Dictionary Hit::_gdpp_fields() const {
@@ -90,11 +120,16 @@ Hit Hit::_gdpp_from(const Variant &p_value) {
 	return result;
 }
 
-#line 36 "input.gd++"
+void Hit::_gdpp_bind_statics() {
+	ClassDB::bind_static_method("Hit", D_METHOD("none"), &Hit::none);
+	ClassDB::bind_static_method("Hit", D_METHOD("of", "k", "damage", "from"), +[](int64_t k, int64_t damage, const Spot &from) -> Hit { return Hit::of(static_cast<DamageKind>(k), damage, from); }, DEFVAL(_gdpp_default_of_damage()), DEFVAL(_gdpp_default_of_from()));
+}
+
+#line 46 "input.gd++"
 
     static int unused() { return 1; }
 
-#line 98 "Hit.cpp"
+#line 133 "Hit.cpp"
 
 #undef This
 

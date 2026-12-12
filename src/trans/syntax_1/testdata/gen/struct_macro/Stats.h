@@ -16,6 +16,7 @@ struct Stats {
 #line 17 "Stats.h"
 
 	int64_t total() const;
+	static Stats zero();
 
 	operator Variant() const { return _gdpp_to_dictionary(); }
 	// The Dictionary of the fields, which scenes and RPCs use.
@@ -24,6 +25,8 @@ struct Stats {
 	Dictionary _gdpp_to_dictionary() const;
 	// The struct with the fields of a Dictionary, and the default values of the others.
 	static Stats _gdpp_from(const Variant &p_value);
+	// Binds the @static funcs to the class that scripts see.
+	static void _gdpp_bind_statics();
 	// Its name and the vars that shaders see, for GpuArray and shaders' parameters.
 	static constexpr const char *_gdpp_gpu_name = "Stats";
 	template <typename S, typename F>
@@ -31,5 +34,15 @@ struct Stats {
 };
 #undef This
 GDPP_STRUCT(Stats)
+
+// The class Stats that scripts see: it holds the struct's @static funcs, and has no objects.
+namespace _gdpp_statics {
+class Stats : public Object {
+	GDCLASS(Stats, Object)
+
+protected:
+	static void _bind_methods() { ::godot::Stats::_gdpp_bind_statics(); }
+};
+} // namespace _gdpp_statics
 
 } // namespace godot

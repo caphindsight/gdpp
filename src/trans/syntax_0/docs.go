@@ -257,7 +257,7 @@ func docAttrs(d docData) string {
 // typeAttrs returns the type and enum attributes of t, as class c exposes it.
 func typeAttrs(c *classModel, t *gtype) string {
 	s := fmt.Sprintf(" type=\"%s\"", xmlEscape(t.doc, true))
-	if t.enum != nil {
+	if t.enum != nil && !c.statics {
 		s += fmt.Sprintf(" enum=\"%s\"", xmlEscape(c.name+"."+t.enum.name, true))
 		if t.enum.bitfield {
 			s += " is_bitfield=\"true\""

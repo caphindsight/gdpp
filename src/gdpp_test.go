@@ -92,7 +92,7 @@ func runGdppSteps(docs bool) (classes []gdppClass, generated bool) {
 	names := loadGodotNames(pkg, func() { generated = true })
 	files := listGdppFiles(p, pkg, 0)
 	classes = transpilePackage(pkg, files, names, BuildOptions{NoDoc: !docs})
-	generateRegisterTypes(pkg, classes, len(gdppTests(files, false)) > 0)
+	generateRegisterTypes(pkg, classes, gdppStaticStructs(files), len(gdppTests(files, false)) > 0)
 	return classes, generated
 }
 

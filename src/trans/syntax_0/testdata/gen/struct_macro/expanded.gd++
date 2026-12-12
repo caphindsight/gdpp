@@ -13,6 +13,7 @@ struct Stats {
   var strength: int = 0
   var agility: int = 0
   @const func total() -> int {return strength + agility;}
+  @static func zero() -> Stats {return Stats{};}
 }
 
 struct Ammo {

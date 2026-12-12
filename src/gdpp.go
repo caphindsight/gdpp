@@ -121,6 +121,21 @@ func gdppClasses(files []gdppFile) []gdppClass {
 	return classes
 }
 
+// gdppStaticStructs returns the structs that files declare whose @static
+// functions scripts call, sorted by name. Each registers a class of its name.
+func gdppStaticStructs(files []gdppFile) []gdppClass {
+	var structs []gdppClass
+	for _, f := range files {
+		for _, d := range f.Decls {
+			if d.Kind == trans.StructDecl && d.Statics {
+				structs = append(structs, gdppClass{d, f})
+			}
+		}
+	}
+	slices.SortStableFunc(structs, func(a, b gdppClass) int { return strings.Compare(a.Name, b.Name) })
+	return structs
+}
+
 // gdppTest is a @test or @bench function of a class declared in a GD++ file.
 type gdppTest struct {
 	Name string // CLASS.NAME, e.g. "Player.takes_damage".

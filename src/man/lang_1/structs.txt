@@ -108,7 +108,7 @@ struct Hit {
 - `func`, like in a class: C++ in braces, which can use the fields directly. `this` is the struct.
 - Every function needs a body.
 - `@const` makes a function that doesn't change the fields.
-- `@static` makes a function without a struct, e.g. a factory: `Hit::none()`.
+- `@static` makes a function without a struct, e.g. a factory: `Hit::none()`. Scripts call it as `Hit.none()`. See "Static functions in scripts" below.
 - `@private` keeps a function out of Godot's view: only C++ code calls it.
 - No other annotations.
 - Parameter and return types are those of fields, plus `void` as a return type.
@@ -187,6 +187,23 @@ hit.scale.call(2.0)
 - Each conversion makes the `Callable`s anew, which costs an allocation. `@private` functions cost nothing.
 - Two `Dictionary`s of equal structs aren't equal with `==` in scripts, since their `Callable`s differ. Compare their fields, or compare in C++.
 
+# Static functions in scripts
+
+A struct with `@static` functions also gives Godot a class of its name, which holds them:
+
+```gdscript
+var hit = Hit.none()
+print(hit.damage)
+```
+
+- Scripts call a `@static` function on the struct's name, without a `Callable`.
+- It takes and returns structs as `Dictionary`s, and enums as `int`s, like everywhere else.
+- Default values work, unlike in `Callable`s.
+- The class has no objects: `Hit.new()` is an error. A `Hit` is still a `Dictionary`.
+- `@private` functions aren't in the class.
+- A struct without such functions has no class.
+- The class gets the struct's doc comment, and those of the functions. See `gd++ man docs`.
+
 # Where only the fields go
 
 `Callable`s can't be saved or sent over the network. So these places see a struct's fields, without its functions:
@@ -200,7 +217,7 @@ hit.scale.call(2.0)
 
 - A struct can't be in a typed collection, e.g. `Array[Hit]`. Use a plain `Array` of them.
 - A struct can't extend a class or another struct, and a class can't extend a struct.
-- Scripts don't see a struct's name, only `Dictionary`.
+- Scripts see a struct's values as `Dictionary`s, so its name is no type for them, e.g. in `var hit: Hit`. The name only holds the `@static` functions.
 
 # What GD++ generates
 
@@ -227,6 +244,20 @@ GDPP_STRUCT(Hit)
 - `_gdpp_from` makes a struct from a `Dictionary`.
 - A struct that shaders can use also gets `_gdpp_gpu_name` and `_gdpp_gpu_fields`, which tell GD++'s runtime of shaders its name and the fields that shaders see. `Hit` has neither: its field `by` is a `Node3D`, which shaders can't take.
 - `GDPP_STRUCT` tells godot-cpp's bindings to pass the struct as a `Dictionary`.
+- A struct with `@static` functions that scripts call also gets `_gdpp_bind_statics`, which binds them, and the class that holds them, after `GDPP_STRUCT`:
+
+```cpp
+namespace _gdpp_statics {
+class Hit : public Object {
+	GDCLASS(Hit, Object)
+
+protected:
+	static void _bind_methods() { ::godot::Hit::_gdpp_bind_statics(); }
+};
+} // namespace _gdpp_statics
+```
+
+- The class is in its own namespace, since the struct has its name in C++. The package registers it as an abstract class.
 - The source file defines the functions and the conversions, and holds the `impl` blocks.
 
 `gd++ trans FILE` prints them. See `gd++ man generated`.

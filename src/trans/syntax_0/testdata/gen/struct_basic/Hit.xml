@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="Hit" inherits="Object" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/godotengine/godot/master/doc/class.xsd">
+	<brief_description>
+		What hit a character.
+	</brief_description>
+	<description>
+	</description>
+	<tutorials>
+	</tutorials>
+	<methods>
+		<method name="none" qualifiers="static">
+			<return type="Dictionary" />
+			<description>
+				A hit without damage.
+			</description>
+		</method>
+		<method name="of" qualifiers="static">
+			<return type="Dictionary" />
+			<param index="0" name="k" type="int" />
+			<param index="1" name="damage" type="int" default="2" />
+			<param index="2" name="from" type="Dictionary" default="Spot{}" />
+			<description>
+				A hit of a kind, which takes damage hit points.
+			</description>
+		</method>
+	</methods>
+</class>

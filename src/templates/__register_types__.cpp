@@ -98,6 +98,10 @@ static void gdpp_initialize(ModuleInitializationLevel p_level) {
 {{- range .SceneClasses}}
 	gdpp_register_class<{{.}}>();
 {{- end}}
+{{- range .StaticStructs}}
+	// The class of struct {{.}}'s static functions, which has no objects.
+	GDREGISTER_ABSTRACT_CLASS(_gdpp_statics::{{.}});
+{{- end}}
 {{- range .Singletons}}
 	gdpp::add_singleton("{{.}}", {{.}}::_gdpp_singleton);
 {{- end}}

@@ -6,7 +6,8 @@ import (
 )
 
 // structModel is a checked struct: a C++ value type, which Godot sees as a Dictionary of its fields, and of Callables
-// of its funcs, those without @static or @private.
+// of its funcs, those without @static or @private. Godot sees its @static funcs without @private as the static methods
+// of a class of its name, which has no objects.
 type structModel struct {
 	name   string
 	st     *Struct
@@ -26,6 +27,22 @@ func fileStructs(file *File) []*Struct {
 // exposed reports whether the Dictionary of the struct has a Callable of f.
 func (f *funcModel) exposed() bool {
 	return !f.static && !f.isPrivate
+}
+
+// statics returns the @static funcs of the struct that scripts call.
+func (s *structModel) statics() []*funcModel {
+	var funcs []*funcModel
+	for _, f := range s.funcs {
+		if f.static && !f.isPrivate {
+			funcs = append(funcs, f)
+		}
+	}
+	return funcs
+}
+
+// class returns the class of the struct's statics, as the documentation sees it.
+func (s *structModel) class() *classModel {
+	return &classModel{name: s.name, base: "Object", cls: &Class{Doc: s.st.Doc}, funcs: s.statics(), statics: true}
 }
 
 // buildStructs checks the structs of the file.
@@ -172,6 +189,10 @@ func (u *unit) structDecl(w *writer, s *structModel) {
 	w.ln("\tDictionary _gdpp_to_dictionary() const;")
 	w.ln("\t// The struct with the fields of a Dictionary, and the default values of the others.")
 	w.ln("\tstatic %s _gdpp_from(const Variant &p_value);", s.name)
+	if len(s.statics()) > 0 {
+		w.ln("\t// Binds the @static funcs to the class that scripts see.")
+		w.ln("\tstatic void _gdpp_bind_statics();")
+	}
 	if g, problem := u.gpuStructOf(s.name); problem == "" {
 		w.ln("\t// Its name and the vars that shaders see, for GpuArray and shaders' parameters.")
 		for _, m := range gpuStructMembers(g) {
@@ -203,6 +224,18 @@ func (u *unit) structDecl(w *writer, s *structModel) {
 	w.ln("};")
 	w.ln("#undef This")
 	w.ln("GDPP_STRUCT(%s)", s.name)
+	if len(s.statics()) > 0 {
+		w.ln("")
+		w.ln("// The class %s that scripts see: it holds the struct's @static funcs, and has no objects.", s.name)
+		w.ln("namespace _gdpp_statics {")
+		w.ln("class %s : public Object {", s.name)
+		w.ln("\tGDCLASS(%s, Object)", s.name)
+		w.ln("")
+		w.ln("protected:")
+		w.ln("\tstatic void _bind_methods() { ::godot::%s::_gdpp_bind_statics(); }", s.name)
+		w.ln("};")
+		w.ln("} // namespace _gdpp_statics")
+	}
 }
 
 // structDefs writes the definitions of struct s's funcs and conversions, and its impl blocks.
@@ -269,6 +302,31 @@ func (u *unit) structDefs(w *writer, s *structModel) {
 	}
 	w.ln("\treturn result;")
 	w.ln("}")
+	if statics := s.statics(); len(statics) > 0 {
+		w.ln("")
+		w.ln("void %s::_gdpp_bind_statics() {", s.name)
+		for _, f := range statics {
+			ref := fmt.Sprintf("&%s::%s", s.name, f.f.Name)
+			if f.trampolined() { // Scripts see enums as ints, like in the struct's Dictionary.
+				var ps, args []string
+				for i, t := range f.params {
+					name := f.f.Params[i].Name
+					if t.enum != nil {
+						ps, args = append(ps, "int64_t "+name), append(args, fmt.Sprintf("static_cast<%s>(%s)", t.cpp, name))
+					} else {
+						ps, args = append(ps, withSpace(t.param())+name), append(args, name)
+					}
+				}
+				ret, call := f.ret.cpp, fmt.Sprintf("%s::%s(%s)", s.name, f.f.Name, strings.Join(args, ", "))
+				if f.ret.enum != nil {
+					ret, call = "int64_t", "static_cast<int64_t>("+call+")"
+				}
+				ref = fmt.Sprintf("+[](%s) -> %s { return %s; }", strings.Join(ps, ", "), ret, call)
+			}
+			w.ln("\tClassDB::bind_static_method(%q, %s, %s%s);", s.name, method(f.f.Name, paramNames(f.f.Params)...), ref, defvals(f))
+		}
+		w.ln("}")
+	}
 	for _, code := range s.codes {
 		if code.Impl {
 			w.ln("")

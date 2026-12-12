@@ -326,7 +326,7 @@ func preparePackage(p Project, pkg Package, bindArgs []string, o BuildOptions) (
 func buildExtension(p Project, pkg Package, o BuildOptions, targets []string, testing bool) []gdppFile {
 	// The first build's arguments, so the full build finds the generated bindings up to date.
 	files, classes := preparePackage(p, pkg, o.sconsArgs(targets[0]), o)
-	generateRegisterTypes(pkg, classes, testing)
+	generateRegisterTypes(pkg, classes, gdppStaticStructs(files), testing)
 	for _, target := range targets {
 		// With several targets, the task names the one it builds.
 		name := pkg.Root.ToString()
@@ -439,8 +439,10 @@ func syncSources(p Project, pkg Package, files []gdppFile) {
 // classes too, and the package's runner of tests. Runtime classes don't run their code in the editor:
 // classes without tool or abstract, unless they extend a class with one of
 // those, see nonRuntimeClasses. It creates the object of each @singleton
-// class, which Godot knows by the class's name.
-func generateRegisterTypes(pkg Package, gdpp []gdppClass, testing bool) {
+// class, which Godot knows by the class's name. It registers a class without
+// objects for each struct of statics, which holds the struct's @static
+// functions.
+func generateRegisterTypes(pkg Package, gdpp, statics []gdppClass, testing bool) {
 	var decls []trans.Declaration
 	for _, class := range gdpp {
 		decls = append(decls, class.Declaration)
@@ -469,7 +471,7 @@ func generateRegisterTypes(pkg Package, gdpp []gdppClass, testing bool) {
 	// GD++ adds the class of tasks, which Async types name, to those whose GD++
 	// classes use Async.
 	asyncClass, runtimeName, gpuRuntimeName := "", "", ""
-	if len(gdpp) > 0 {
+	if len(gdpp)+len(statics) > 0 {
 		var err error
 		runtimeName, _, err = trans.RuntimeHeader(pkg.Config.Syntax)
 		Check(err, "Failed to find the GD++ runtime header")
@@ -508,6 +510,16 @@ func generateRegisterTypes(pkg Package, gdpp []gdppClass, testing bool) {
 			singletons = append(singletons, class.Name)
 		}
 	}
+	var staticStructs []string
+	for _, s := range statics {
+		what, clash := added[s.Name]
+		Assert(!clash, "Struct %s is declared in %s, but GD++ adds a class of that name for %s. Set another prefix with `gd++ init %s --prefix NAME`.",
+			s.Name, s.File.File.ToString(), what, pkg.Root.ToString())
+		Assert(!slices.Contains(classes, s.Name), "Struct %s is declared in %s, and class %s in %s.",
+			s.Name, s.File.File.ToString(), s.Name, pkg.Root.Cd(packageFileName).ToString())
+		staticStructs = append(staticStructs, s.Name)
+		includes = append(includes, `"`+s.Name+`.h"`)
+	}
 	// Classes that extend the editor's, which only exist in the editor, register with them, at the editor's level.
 	// EditorPlugins add the plugins among them to the editor.
 	bases := map[string]string{}
@@ -538,6 +550,7 @@ func generateRegisterTypes(pkg Package, gdpp []gdppClass, testing bool) {
 		"Runtime":         runtimeName,
 		"GpuRuntime":      gpuRuntimeName,
 		"Singletons":      singletons,
+		"StaticStructs":   staticStructs,
 		"SceneClasses":    slices.DeleteFunc(slices.Clone(classes), func(c string) bool { return slices.Contains(editor, c) }),
 		"EditorClasses":   editor,
 		"EditorPlugins":   plugins,

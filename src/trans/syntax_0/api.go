@@ -65,7 +65,7 @@ func ListClasses(filename, src string, opts meta.Options) ([]meta.Declaration, e
 }
 
 // Generate returns the C++ files for the GD++ source src, in the order of its declarations, then with opts.Docs
-// the documentation of its classes.
+// the documentation of its classes, and of the classes of its structs' @static funcs.
 func Generate(filename, src string, opts meta.Options) ([]meta.File, error) {
 	u, err := newUnit(filename, src, opts)
 	if err != nil {
@@ -73,7 +73,7 @@ func Generate(filename, src string, opts meta.Options) ([]meta.File, error) {
 	}
 	var files, docs []meta.File
 	if opts.Docs { // Before generating code, so the docs see the unit like DocumentClass does.
-		for _, c := range u.classes {
+		for _, c := range u.documented() {
 			docs = append(docs, meta.File{Name: "doc_classes/" + c.name + ".xml", Text: u.document(c)})
 		}
 	}
@@ -110,6 +110,17 @@ func (u *unit) only(s *symbol) *unit {
 	return &d
 }
 
+// documented returns the classes that Godot sees: the file's classes, then those of its structs' @static funcs.
+func (u *unit) documented() []*classModel {
+	classes := slices.Clone(u.classes)
+	for _, s := range u.structs {
+		if len(s.statics()) > 0 {
+			classes = append(classes, s.class())
+		}
+	}
+	return classes
+}
+
 // DocumentBuiltinClasses returns the Godot XML documentation of the classes that the runtime adds to a package: a file
 // "<Class>.xml" per class. They are its class of tasks, named opts.AsyncClass, for a package whose GD++ classes use
 // Async, then its class of GPU arrays, named after opts.PackagePrefix, for a package whose GD++ classes have shaders
@@ -120,13 +131,14 @@ func DocumentBuiltinClasses(opts meta.Options) []meta.File {
 	return []meta.File{{Name: name + ".xml", Text: documentAsyncClass(name)}, {Name: gpu + ".xml", Text: documentGpuArrayClass(gpu)}}
 }
 
-// DocumentClass returns the Godot XML documentation of the class named class in the GD++ source src.
+// DocumentClass returns the Godot XML documentation of the class named class in the GD++ source src: a class, or a
+// struct with @static funcs that scripts call.
 func DocumentClass(filename, src, class string, opts meta.Options) (string, error) {
 	u, err := newUnit(filename, src, opts)
 	if err != nil {
 		return "", err
 	}
-	for _, c := range u.classes {
+	for _, c := range u.documented() {
 		if c.name == class {
 			return u.document(c), nil
 		}

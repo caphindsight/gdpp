@@ -311,7 +311,7 @@ func TestGenerateRegisterTypesTests(t *testing.T) {
 			generateBuildCache(LoadProject(Cwd()), LoadPackage(Cwd()))
 			file := gdppFile{File: Cwd().Cd("a.gd++")}
 			generateRegisterTypes(LoadPackage(Cwd()), []gdppClass{{trans.Declaration{Name: "Player", Kind: trans.ClassDecl, Base: "Node"}, file},
-				{trans.Declaration{Name: "PlayerTest", Kind: trans.ClassDecl, Base: "Node", Test: true, Tests: []string{"jumps"}}, file}}, testing)
+				{trans.Declaration{Name: "PlayerTest", Kind: trans.ClassDecl, Base: "Node", Test: true, Tests: []string{"jumps"}}, file}}, nil, testing)
 		})
 		register := m.tree()["/games/my_game/src/pkg/.gd++build/__register_types__.cpp"]
 		for _, want := range []string{"\n#include \"PlayerTest.h\"\n", "std::is_same_v<T, PlayerTest>", "\tgdpp_register_class<PlayerTest>();\n",

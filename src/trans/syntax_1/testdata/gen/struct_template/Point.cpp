@@ -7,7 +7,7 @@ namespace godot {
 #define This Point
 
 double Point::length() const {
-#line 19 "package/struct_macros.gd++"
+#line 20 "package/struct_macros.gd++"
  return Math::sqrt(x * x + y * y);
 #line 13 "Point.cpp"
 }

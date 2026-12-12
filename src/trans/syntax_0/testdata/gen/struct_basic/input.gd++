@@ -27,7 +27,17 @@ struct Hit {
     kind = k;
     return old;
   }
+  /// A hit without damage.
   @static func none() -> Hit { return Hit{}; }
+  /// A hit of a kind, which takes damage hit points.
+  @static func of(k: DamageKind, damage: int = 2, from: Spot = Spot{}) -> Hit {
+    Hit hit;
+    hit.damage = damage;
+    hit.kind = k;
+    hit.spot = from;
+    return hit;
+  }
+  @static @private func internal() -> int { return 0; }
   @private func clamp() -> void { assert damage >= 0; }
 
   decl {

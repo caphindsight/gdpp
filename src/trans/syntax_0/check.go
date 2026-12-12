@@ -68,6 +68,7 @@ type classModel struct {
 	signals    []*signalModel
 	consts     []*Enum
 	enums      []*symbol // Enums the class exposes its own copy of.
+	statics    bool      // For the class of a struct's @static funcs, which sees enums as ints.
 	imports    []*Type
 	noimports  []*Type
 	traits     []string // The traits it implements itself.
@@ -383,7 +384,12 @@ func (u *unit) declarations() ([]meta.Declaration, error) {
 		case s.trait != nil:
 			decls = append(decls, meta.Declaration{Name: s.name, Kind: meta.TraitDecl, Base: baseName(s.trait.Extends)})
 		case s.strukt != nil:
-			decls = append(decls, meta.Declaration{Name: s.name, Kind: meta.StructDecl})
+			decls = append(decls, meta.Declaration{Name: s.name, Kind: meta.StructDecl, Statics: slices.ContainsFunc(s.strukt.Members, func(m *Member) bool {
+				has := func(name string) bool {
+					return slices.ContainsFunc(m.Func.Annotations, func(a *Annotation) bool { return a.Name == name })
+				}
+				return m.Func != nil && has("static") && !has("private")
+			})})
 		default:
 			decls = append(decls, meta.Declaration{Name: s.name, Kind: meta.EnumDecl, Base: s.base, Values: s.values, Bitfield: s.bitfield})
 		}

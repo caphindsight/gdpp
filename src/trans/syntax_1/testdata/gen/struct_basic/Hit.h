@@ -34,6 +34,8 @@ struct Hit {
 	void double_damage();
 	DamageKind set_kind(DamageKind k);
 	static Hit none();
+	static Hit of(DamageKind k, int64_t damage = _gdpp_default_of_damage(), const Spot &from = _gdpp_default_of_from());
+	static int64_t internal();
 	void clamp();
 
 	operator Variant() const { return _gdpp_to_dictionary(); }
@@ -43,18 +45,32 @@ struct Hit {
 	Dictionary _gdpp_to_dictionary() const;
 	// The struct with the fields of a Dictionary, and the default values of the others.
 	static Hit _gdpp_from(const Variant &p_value);
+	// Binds the @static funcs to the class that scripts see.
+	static void _gdpp_bind_statics();
 
 private:
 	static int64_t _gdpp_default_is_lethal_hp();
+	static int64_t _gdpp_default_of_damage();
+	static Spot _gdpp_default_of_from();
 
 private:
-#line 33 "input.gd++"
+#line 43 "input.gd++"
 
     int64_t helper_ = 0;
 
-#line 56 "Hit.h"
+#line 62 "Hit.h"
 };
 #undef This
 GDPP_STRUCT(Hit)
+
+// The class Hit that scripts see: it holds the struct's @static funcs, and has no objects.
+namespace _gdpp_statics {
+class Hit : public Object {
+	GDCLASS(Hit, Object)
+
+protected:
+	static void _bind_methods() { ::godot::Hit::_gdpp_bind_statics(); }
+};
+} // namespace _gdpp_statics
 
 } // namespace godot

@@ -110,6 +110,7 @@ func fly() -> void {}
 - It goes into the build cache, as `gdpp/doc_classes/NAME.xml`, and is compiled into the library.
 - The editor loads it with the library.
 - The XML lists the class's brief description, description and tutorials, its methods, members and signals, sorted by name, and its constants, with their types, qualifiers (virtual, const, static) and default values.
+- A struct with `@static` functions that scripts call gets the documentation of its class too: the struct's doc comment, and those functions. See `gd++ man structs`.
 - The classes that GD++ adds to a package, e.g. its class of tasks, `FooAsync`, get documentation too, which GD++ writes. See `gd++ man async`.
 - Release builds leave the documentation out, since exported games have no editor to show it.
 - `--doc` and `--nodoc` choose yourself. See `gd++ man build`.
