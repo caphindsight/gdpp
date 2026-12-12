@@ -14,6 +14,7 @@ struct Stats {
   var agility: int = 0
   @const func total() -> int {return strength + agility;}
   @static func zero() -> Stats {return Stats{};}
+  @global decl {#include <array>}
 }
 
 struct Ammo {

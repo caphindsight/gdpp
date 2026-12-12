@@ -9,11 +9,12 @@ import (
 // of its funcs, those without @static or @private. Godot sees its @static funcs without @private as the static methods
 // of a class of its name, which has no objects.
 type structModel struct {
-	name   string
-	st     *Struct
-	fields []*varModel
-	funcs  []*funcModel
-	codes  []*Code // decl and impl blocks.
+	name    string
+	st      *Struct
+	fields  []*varModel
+	funcs   []*funcModel
+	codes   []*Code // decl and impl blocks.
+	globals []*Code // @global decl and impl blocks, outside the struct and namespace godot.
 }
 
 // fileStructs returns the structs that file declares: the file-level one first.
@@ -123,10 +124,15 @@ func (u *unit) buildStruct(st *Struct) (*structModel, error) {
 			m.funcs = append(m.funcs, fm)
 			name = f.Name
 		case member.Code != nil && !member.Code.Shader:
-			if _, err := u.annotations(member.Code.Annotations, "a "+keyword+" block in a struct"); err != nil {
+			a, err := u.annotations(member.Code.Annotations, "a "+keyword+" block", "global")
+			if err != nil {
 				return nil, err
 			}
-			m.codes = append(m.codes, member.Code)
+			if a["global"] != nil {
+				m.globals = append(m.globals, member.Code)
+			} else {
+				m.codes = append(m.codes, member.Code)
+			}
 			continue
 		default:
 			return nil, u.errorAt(pos, len(keyword), fmt.Sprintf("Structs can't contain %s.", map[string]string{"ctor": "a ctor", "dtor": "a dtor",

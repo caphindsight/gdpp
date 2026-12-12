@@ -2,6 +2,18 @@
 
 #include "Hit.h"
 
+#line 46 "input.gd++"
+
+    static int hits_made = 0;
+
+#line 10 "Hit.cpp"
+
+#line 49 "input.gd++"
+
+    struct HitTag;
+
+#line 16 "Hit.cpp"
+
 namespace godot {
 
 #define This Hit
@@ -9,19 +21,19 @@ namespace godot {
 int64_t Hit::_gdpp_default_is_lethal_hp() {
 #line 23 "input.gd++"
 	return 10;
-#line 13 "Hit.cpp"
+#line 25 "Hit.cpp"
 }
 
 bool Hit::is_lethal(int64_t hp) const {
 #line 23 "input.gd++"
  return hp <= damage;
-#line 19 "Hit.cpp"
+#line 31 "Hit.cpp"
 }
 
 void Hit::double_damage() {
 #line 24 "input.gd++"
  damage *= 2;
-#line 25 "Hit.cpp"
+#line 37 "Hit.cpp"
 }
 
 DamageKind Hit::set_kind(DamageKind k) {
@@ -31,25 +43,25 @@ DamageKind Hit::set_kind(DamageKind k) {
     kind = k;
     return old;
 
-#line 35 "Hit.cpp"
+#line 47 "Hit.cpp"
 }
 
 Hit Hit::none() {
 #line 31 "input.gd++"
  return Hit{};
-#line 41 "Hit.cpp"
+#line 53 "Hit.cpp"
 }
 
 int64_t Hit::_gdpp_default_of_damage() {
 #line 33 "input.gd++"
 	return 2;
-#line 47 "Hit.cpp"
+#line 59 "Hit.cpp"
 }
 
 Spot Hit::_gdpp_default_of_from() {
 #line 33 "input.gd++"
 	return Spot{};
-#line 53 "Hit.cpp"
+#line 65 "Hit.cpp"
 }
 
 Hit Hit::of(DamageKind k, int64_t damage, const Spot &from) {
@@ -61,19 +73,19 @@ Hit Hit::of(DamageKind k, int64_t damage, const Spot &from) {
     hit.spot = from;
     return hit;
 
-#line 65 "Hit.cpp"
+#line 77 "Hit.cpp"
 }
 
 int64_t Hit::internal() {
 #line 40 "input.gd++"
  return 0;
-#line 71 "Hit.cpp"
+#line 83 "Hit.cpp"
 }
 
 void Hit::clamp() {
 #line 41 "input.gd++"
  GDPP_ASSERT_VOID("damage >= 0", damage >= 0);
-#line 77 "Hit.cpp"
+#line 89 "Hit.cpp"
 }
 
 Dictionary Hit::_gdpp_fields() const {
@@ -125,11 +137,11 @@ void Hit::_gdpp_bind_statics() {
 	ClassDB::bind_static_method("Hit", D_METHOD("of", "k", "damage", "from"), +[](int64_t k, int64_t damage, const Spot &from) -> Hit { return Hit::of(static_cast<DamageKind>(k), damage, from); }, DEFVAL(_gdpp_default_of_damage()), DEFVAL(_gdpp_default_of_from()));
 }
 
-#line 46 "input.gd++"
+#line 55 "input.gd++"
 
     static int unused() { return 1; }
 
-#line 133 "Hit.cpp"
+#line 145 "Hit.cpp"
 
 #undef This
 

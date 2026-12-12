@@ -4,16 +4,20 @@
 
 #include <gd++/syntax_1.hpp>
 
+#line 19 "input.gd++"
+#include <array>
+#line 10 "Stats.h"
+
 namespace godot {
 
 #define This Stats
 struct Stats {
 #line 19 "input.gd++"
 	int64_t strength = 0;
-#line 14 "Stats.h"
+#line 18 "Stats.h"
 #line 19 "input.gd++"
 	int64_t agility = 0;
-#line 17 "Stats.h"
+#line 21 "Stats.h"
 
 	int64_t total() const;
 	static Stats zero();

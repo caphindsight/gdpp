@@ -1060,7 +1060,7 @@ func (u *unit) headerNames() (names, complete []string) {
 				complete = append(complete, identifiers(init.Expr)...)
 			}
 		}
-		for _, cd := range s.codes {
+		for _, cd := range slices.Concat(s.codes, s.globals) {
 			if cd.Decl {
 				code(cd.Body)
 			}
@@ -1106,7 +1106,7 @@ func (u *unit) sourceNames() []string {
 				}
 			}
 		}
-		for _, cd := range s.codes {
+		for _, cd := range slices.Concat(s.codes, s.globals) {
 			if cd.Impl {
 				code(cd.Body)
 			}

@@ -137,14 +137,19 @@ func (u *unit) header(name string) string {
 	return u.testEnd(w)
 }
 
-// globals writes the @global decl blocks of the unit's classes, or with decl false, the @global impl blocks.
+// globals writes the @global decl blocks of the unit's classes and structs, or with decl false, the @global impl blocks.
 func (u *unit) globals(w *writer, decl bool) {
+	var all []*Code
 	for _, c := range u.classes {
-		for _, g := range c.globals {
-			if g.Decl && decl || g.Impl && !decl {
-				w.ln("")
-				w.block(g.Body, "", "", assertAny)
-			}
+		all = append(all, c.globals...)
+	}
+	for _, s := range u.structs {
+		all = append(all, s.globals...)
+	}
+	for _, g := range all {
+		if g.Decl && decl || g.Impl && !decl {
+			w.ln("")
+			w.block(g.Body, "", "", assertAny)
 		}
 	}
 }

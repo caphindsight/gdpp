@@ -129,6 +129,7 @@ struct Hit {
 ```
 
 - `decl`, `impl` and `decl impl` blocks work like in a class. See `gd++ man code`.
+- With `@global`, a block goes outside the struct and outside namespace `godot`, e.g. `@global decl { #include <vector> }`.
 - A `decl` block starts in the struct's private section, like in a class. Start it with `public:` for public members.
 - `This` names the struct.
 

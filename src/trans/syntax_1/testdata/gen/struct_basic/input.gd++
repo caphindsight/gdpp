@@ -40,6 +40,15 @@ struct Hit {
   @static @private func internal() -> int { return 0; }
   @private func clamp() -> void { assert damage >= 0; }
 
+  @global decl {
+    #include <vector>
+  }
+  @global impl {
+    static int hits_made = 0;
+  }
+  @global decl impl {
+    struct HitTag;
+  }
   decl {
     int64_t helper_ = 0;
   }

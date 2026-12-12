@@ -395,7 +395,7 @@ Signals of externs can have `@trace` too, which prints each emission through the
 # Code blocks
 
 @global
-  Put a `decl` or `impl` block outside the class and outside namespace `godot`. See `gd++ man code`.
+  Put a `decl` or `impl` block outside the class or struct, and outside namespace `godot`. See `gd++ man code`.
 
 # @trace and @profile
 

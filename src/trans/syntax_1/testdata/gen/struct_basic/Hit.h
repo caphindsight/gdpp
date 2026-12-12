@@ -7,20 +7,32 @@
 #include "Spot.h"
 #include <godot_cpp/classes/node3d.hpp>
 
+#line 43 "input.gd++"
+
+    #include <vector>
+
+#line 15 "Hit.h"
+
+#line 49 "input.gd++"
+
+    struct HitTag;
+
+#line 21 "Hit.h"
+
 namespace godot {
 
 #define This Hit
 struct Hit {
 #line 10 "input.gd++"
 	Vector3 point = Vector3(0, 1, 0);
-#line 17 "Hit.h"
+#line 29 "Hit.h"
 #line 12 "input.gd++"
 	int64_t damage = 1;
-#line 20 "Hit.h"
+#line 32 "Hit.h"
 	gdpp::Gd<Node3D> by{};
 #line 14 "input.gd++"
 	DamageKind kind = DamageKind::FIRE;
-#line 24 "Hit.h"
+#line 36 "Hit.h"
 	Spot spot{};
 	TypedArray<String> tags{};
 	Variant extra{};
@@ -28,7 +40,7 @@ struct Hit {
 	double scale = [&]() -> double {
     return 1.5;
 }();
-#line 32 "Hit.h"
+#line 44 "Hit.h"
 
 	bool is_lethal(int64_t hp = _gdpp_default_is_lethal_hp()) const;
 	void double_damage();
@@ -54,11 +66,11 @@ private:
 	static Spot _gdpp_default_of_from();
 
 private:
-#line 43 "input.gd++"
+#line 52 "input.gd++"
 
     int64_t helper_ = 0;
 
-#line 62 "Hit.h"
+#line 74 "Hit.h"
 };
 #undef This
 GDPP_STRUCT(Hit)

@@ -96,7 +96,7 @@ decl impl {
 }
 ```
 
-With `@global`, a block goes outside the class and outside namespace `godot`:
+With `@global`, a block goes outside the class or struct, and outside namespace `godot`:
 
 - `@global decl`: into the class's header, after the includes, before namespace `godot`.
 - `@global impl`: into the class's source file, after the includes, before namespace `godot`.
@@ -110,7 +110,7 @@ Facts:
 
 Rules for `decl` and `impl` blocks:
 
-- They must be inside a class, even with `@global`. At the top of a file, before `class_name`, they're an error.
+- They must be inside a class or a struct, even with `@global`. At the top of a file, before `class_name`, they're an error.
 - The only annotation they take is `@global`.
 - They take no doc comment.
 
