@@ -1,4 +1,4 @@
-gd++ rm: remove dependencies, packages, classes or hidden directories
+gd++ rm: remove dependencies, packages, classes, hidden directories or defines
 
 # Synopsis
 
@@ -10,6 +10,7 @@ gd++ rm --dep-all | --dep-checked-in | --dep-ephemeral | --dep-unused
 gd++ rm (--pkg PATH... | --pkg-all) [--dir]
 gd++ rm PATH (--class NAME... | --class-all)
 gd++ rm PATH (--hide DIR... | --hide-all)
+gd++ rm PATH (--define NAME... | --define-all)
 ```
 
 # Description
@@ -123,6 +124,23 @@ See `hide` in `gd++ man packages`.
 --hide-all
   Stop hiding all directories of the package. Confirmed once. If there are none, it says "Nothing to remove.".
 
+# Removing defines
+
+```sh
+gd++ rm PATH --define NAME...
+gd++ rm PATH --define-all
+```
+
+- Removes defines from the `define` list in the `.gd++pkg` of the package at PATH.
+
+See `define` in `gd++ man packages`.
+
+--define NAME...
+  Remove these defines. Each NAME is a define's name, without its value, e.g. `LEVEL`. Each one is confirmed on its own.
+
+--define-all
+  Remove all defines of the package. Confirmed once. If there are none, it says "Nothing to remove.".
+
 # Examples
 
 ```sh
@@ -134,12 +152,13 @@ gd++ rm --pkg tools                        # make res://tools a plain directory 
 gd++ rm --pkg old_stuff --dir              # delete res://old_stuff entirely
 gd++ rm . --class Spinner                  # stop registering a C++ class
 gd++ rm . --hide src                       # show res://src in Godot again
+gd++ rm . --define DEMO                    # stop defining DEMO
 ```
 
 # Errors
 
-- "Invalid arguments: dependencies, packages, classes and hidden directories cannot be removed in the same run."
-- "Invalid arguments: the syntax for removing a package is `gd++ rm --pkg PATH`." A path was given without `--class` or `--hide`.
+- "Invalid arguments: dependencies, packages, classes, hidden directories and defines cannot be removed in the same run."
+- "Invalid arguments: the syntax for removing a package is `gd++ rm --pkg PATH`." A path was given without `--class`, `--hide` or `--define`.
 - "The Godot API spec NAME is not in the project cache."
 - "There is no GD++ package at PATH."
 - "The package PATH is not in this project."

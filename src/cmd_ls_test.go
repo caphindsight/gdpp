@@ -276,7 +276,7 @@ func TestLsPackages(t *testing.T) {
 	withLsProject(t)
 	root := NewPath("/games/my_game/foo")
 	pkgs := []lsPackage{{
-		Package:  Package{Root: root, Config: PackageConfig{Bindings: "b", ApiSpec: "4.3-stable", Syntax: 0, CppStandard: "c++23", Prefix: "Pk", QuitTimeout: ptr(2.5)}},
+		Package:  Package{Root: root, Config: PackageConfig{Bindings: "b", ApiSpec: "4.3-stable", Syntax: 0, CppStandard: "c++23", Prefix: "Pk", QuitTimeout: ptr(2.5), Defines: []string{"FOO", "LEVEL=2"}}},
 		Expanded: true,
 		Classes: []lsClass{
 			{Name: "Tree", File: root.Cd("tree.h"), Icon: root.Cd("icons", "tree.svg")},
@@ -295,6 +295,7 @@ func TestLsPackages(t *testing.T) {
 		"  Quit timeout:        2.5 seconds\n  Test timeout:        10 seconds\n" +
 		"  Hot reload:          on\n" +
 		"  Macro depth:         64\n" +
+		"  Defines:             FOO, LEVEL=2\n" +
 		"\n" +
 		"  Classes\n" +
 		"                                GrassPatch\n" +

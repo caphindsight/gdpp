@@ -489,3 +489,13 @@ class Thing {
 		t.Errorf("got %v, want %v", names, want)
 	}
 }
+
+func TestLuaPackageDefines(t *testing.T) {
+	code := `gd.text(ctx.package.defines.FOO .. ctx.package.defines.BAR .. tostring(ctx.package.defines.BAZ))`
+	if got, err := runLuaWith(t, code, meta.Options{Defines: []string{"BAR=two", "FOO"}}); err != nil || got != "1twonil" {
+		t.Errorf("got %q, %v, want %q", got, err, "1twonil")
+	}
+	if got, err := runLuaWith(t, `gd.text(tostring(ctx.package.defines.FOO))`, meta.Options{}); err != nil || got != "nil" {
+		t.Errorf("got %q, %v, want %q", got, err, "nil")
+	}
+}

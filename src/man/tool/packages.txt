@@ -36,6 +36,7 @@ test_timeout = 30
 hot_reload = false
 macro_depth = 100
 hide = ["src"]
+define = ["DEMO", "LEVEL=2"]
 
 [names]
 actions = "Action"
@@ -115,6 +116,16 @@ hide (optional, default none)
   - Use it for files Godot has no use for, e.g. C++ sources and headers, or assets your code generates from.
   - Don't hide what Godot loads, e.g. class icons. Godot also can't load a package inside a hidden directory.
   - `gd++ init PATH --hide DIR...` adds entries, and `gd++ rm PATH --hide DIR...` removes them.
+
+define (optional, default none)
+  Preprocessor defines of the package's C++ code, e.g. `["DEMO", "LEVEL=2"]`.
+  - Each entry is `NAME` or `NAME=VALUE`. `NAME` alone is defined as `1`, like the compiler's `-DNAME`.
+  - Every C++ file of the package sees them: its own sources, and the code that GD++ generates.
+  - So C++ code in GD++ files checks them with `#if` and `#ifdef`, e.g. in function bodies and `decl` and `impl` blocks.
+  - Macros see them as `ctx.package.defines`. See `gd++ man macros`.
+  - Don't make a class's layout or its bound members depend on a define: GD++ doesn't check that.
+  - Each name is set once, and can't start with `GDPP_`, which is reserved for GD++.
+  - `gd++ init PATH --define NAME[=VALUE]...` adds or replaces entries, and `gd++ rm PATH --define NAME...` removes them.
 
 [names] (optional, default none)
   The C++ names that GD++ generates from `project.godot`: for input actions, global groups and layers. Each key names one namespace, e.g. `actions = "Action"` for `Action::jump`. All off by default.

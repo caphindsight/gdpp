@@ -4,8 +4,8 @@ gd++ init: set up projects, packages and classes
 
 ```sh
 gd++ init [--vcs none|git] [--presets | --nopresets]
-gd++ init PATH --bind NAME --spec NAME [--engine NAME] [--syntax N | --nightly] [--std STD] [--prefix NAME] [--quit-timeout SECONDS] [--test-timeout SECONDS] [--hotreload | --nohotreload] [--macro-depth LEVELS] [--hide DIR...]
-gd++ init PATH --update [--bind NAME] [--spec NAME] [--engine NAME | --noengine] [--syntax N | --nightly] [--std STD] [--prefix NAME] [--quit-timeout SECONDS] [--test-timeout SECONDS] [--hotreload | --nohotreload] [--macro-depth LEVELS] [--hide DIR...]
+gd++ init PATH --bind NAME --spec NAME [--engine NAME] [--syntax N | --nightly] [--std STD] [--prefix NAME] [--quit-timeout SECONDS] [--test-timeout SECONDS] [--hotreload | --nohotreload] [--macro-depth LEVELS] [--hide DIR...] [--define NAME[=VALUE]...]
+gd++ init PATH --update [--bind NAME] [--spec NAME] [--engine NAME | --noengine] [--syntax N | --nightly] [--std STD] [--prefix NAME] [--quit-timeout SECONDS] [--test-timeout SECONDS] [--hotreload | --nohotreload] [--macro-depth LEVELS] [--hide DIR...] [--define NAME[=VALUE]...]
 gd++ init PATH --class NAME (--include PATH | --noinclude) [--icon PATH | --noicon] [--tool | --notool] [--abstract | --noabstract] [--ptr | --ref | --nogdpp] [--update]
 ```
 
@@ -48,7 +48,7 @@ Writes `res://.gd++proj`, with the project's settings. See `gd++ man projects`.
 # Creating a package
 
 ```sh
-gd++ init PATH --bind NAME --spec NAME [--engine NAME] [--syntax N | --nightly] [--std STD] [--prefix NAME] [--quit-timeout SECONDS] [--test-timeout SECONDS] [--hotreload | --nohotreload] [--macro-depth LEVELS] [--hide DIR...]
+gd++ init PATH --bind NAME --spec NAME [--engine NAME] [--syntax N | --nightly] [--std STD] [--prefix NAME] [--quit-timeout SECONDS] [--test-timeout SECONDS] [--hotreload | --nohotreload] [--macro-depth LEVELS] [--hide DIR...] [--define NAME[=VALUE]...]
 ```
 
 - Creates the directory PATH if needed, and writes `PATH/.gd++pkg`.
@@ -110,16 +110,22 @@ See `gd++ man packages`.
   - Puts an empty `.gdignore` file into each one that exists.
   - Asks first if a directory doesn't exist yet, or contains another package, which Godot then can't load.
 
+--define NAME[=VALUE]...
+  Define these preprocessor names for the package's C++ code, e.g. `FOO` or `LEVEL=2`. See `define` in `gd++ man packages`.
+  - Adds them to the package's defines, and keeps the others. A define replaces the one of the same name.
+  - `gd++ rm PATH --define NAME...` removes them.
+  - Names can't start with `GDPP_`.
+
 
 # Updating a package
 
 ```sh
-gd++ init PATH --update [--bind NAME] [--spec NAME] [--engine NAME | --noengine] [--syntax N | --nightly] [--std STD] [--prefix NAME] [--quit-timeout SECONDS] [--test-timeout SECONDS] [--hotreload | --nohotreload] [--macro-depth LEVELS] [--hide DIR...]
+gd++ init PATH --update [--bind NAME] [--spec NAME] [--engine NAME | --noengine] [--syntax N | --nightly] [--std STD] [--prefix NAME] [--quit-timeout SECONDS] [--test-timeout SECONDS] [--hotreload | --nohotreload] [--macro-depth LEVELS] [--hide DIR...] [--define NAME[=VALUE]...]
 ```
 
 - Changes the given settings of the existing package at PATH, and keeps the others.
 - Without `--update`, `gd++ init` asks "Package PATH already exists. Update it?" when PATH is a package already.
-- Changing any setting but `--hide` makes the package's next build start from scratch.
+- Changing any setting but `--hide` and `--define` makes the package's next build start from scratch.
 
 --update
   Update an existing package, or with `--class` an existing class, without asking. Fails if it doesn't exist.
@@ -189,9 +195,9 @@ A new class:
 
 - `--vcs`, `--presets` and `--nopresets` work only without PATH.
 - `--presets` and `--nopresets` can't be used together.
-- `--update`, `--bind`, `--spec`, `--engine`, `--noengine`, `--syntax`, `--std`, `--prefix`, `--quit-timeout`, `--test-timeout`, `--hotreload`, `--nohotreload`, `--macro-depth`, `--hide` and `--class` need PATH.
+- `--update`, `--bind`, `--spec`, `--engine`, `--noengine`, `--syntax`, `--std`, `--prefix`, `--quit-timeout`, `--test-timeout`, `--hotreload`, `--nohotreload`, `--macro-depth`, `--hide`, `--define` and `--class` need PATH.
 - `--include`, `--noinclude`, `--icon`, `--noicon`, `--tool`, `--notool`, `--abstract`, `--noabstract`, `--ptr`, `--ref` and `--nogdpp` need `--class`.
-- `--bind`, `--spec`, `--engine`, `--noengine`, `--syntax`, `--std`, `--prefix`, `--quit-timeout`, `--test-timeout`, `--hotreload`, `--nohotreload`, `--macro-depth` and `--hide` can't be used with `--class`.
+- `--bind`, `--spec`, `--engine`, `--noengine`, `--syntax`, `--std`, `--prefix`, `--quit-timeout`, `--test-timeout`, `--hotreload`, `--nohotreload`, `--macro-depth`, `--hide` and `--define` can't be used with `--class`.
 - `--quit-timeout` and `--syntax` can't be negative, and `--test-timeout` must be positive.
 - `--macro-depth` must be positive.
 - `--syntax` and `--nightly` can't be used together, and neither can `--engine` and `--noengine`.
@@ -227,6 +233,12 @@ Hide the package's C++ sources from the Godot editor:
 gd++ init . --update --hide src
 ```
 
+Define `DEMO` and `LEVEL` for the package's C++ code:
+
+```sh
+gd++ init . --update --define DEMO LEVEL=2
+```
+
 Register a C++ class, then give it an icon, then remove the icon:
 
 ```sh
@@ -257,6 +269,7 @@ gd++ init . --class Spinner --update --nogdpp
 - "Class NAME is declared in FILE, so it can only be changed there." It's a GD++ class.
 - "There is no class NAME in PATH." With `--update`, the class must exist.
 - "Invalid arguments: DIR is not a directory inside the package." `--hide` takes paths inside the package, e.g. `src`.
+- "Invalid arguments: "NAME" is not a valid define: ..." `--define` takes `NAME` or `NAME=VALUE`, and no names that start with `GDPP_`.
 - "Path ... is not contained in a Godot project." Run it inside a project.
 
 # See also

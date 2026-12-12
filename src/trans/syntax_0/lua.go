@@ -174,6 +174,15 @@ func (r *run) ctxTable(sc *scope) *lua.LTable {
 			pkg.RawSetString(k, lua.LString(v))
 		}
 	}
+	defines := L.NewTable()
+	for _, d := range opts.Defines {
+		name, value, ok := strings.Cut(d, "=")
+		if !ok {
+			value = "1" // Like the compiler's -DNAME.
+		}
+		defines.RawSetString(name, lua.LString(value))
+	}
+	pkg.RawSetString("defines", defines)
 	t.RawSetString("package", pkg)
 	return t
 }

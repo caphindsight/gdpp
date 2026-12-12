@@ -113,14 +113,14 @@ func TestRmFails(t *testing.T) {
 		c    CmdRm
 		want string
 	}{
-		"nothing":           {CmdRm{}, "Invalid arguments: a --bind, --spec, --engine, --dep, --pkg, --class or --hide option is required."},
-		"dep_and_pkg":       {CmdRm{BindAll: true, Pkg: []string{"a"}}, "Invalid arguments: dependencies, packages, classes and hidden directories cannot be removed in the same run."},
-		"pkg_and_class":     {CmdRm{Path: "a", Class: []string{"A"}, PkgAll: true}, "Invalid arguments: dependencies, packages, classes and hidden directories cannot be removed in the same run."},
+		"nothing":           {CmdRm{}, "Invalid arguments: a --bind, --spec, --engine, --dep, --pkg, --class, --hide or --define option is required."},
+		"dep_and_pkg":       {CmdRm{BindAll: true, Pkg: []string{"a"}}, "Invalid arguments: dependencies, packages, classes, hidden directories and defines cannot be removed in the same run."},
+		"pkg_and_class":     {CmdRm{Path: "a", Class: []string{"A"}, PkgAll: true}, "Invalid arguments: dependencies, packages, classes, hidden directories and defines cannot be removed in the same run."},
 		"path_alone":        {CmdRm{Path: "a"}, "Invalid arguments: the syntax for removing a package is `gd++ rm --pkg a`."},
-		"class_alone":       {CmdRm{Class: []string{"A"}}, "Invalid arguments: --class, --class-all, --hide and --hide-all require a package path."},
-		"class_all_alone":   {CmdRm{ClassAll: true}, "Invalid arguments: --class, --class-all, --hide and --hide-all require a package path."},
+		"class_alone":       {CmdRm{Class: []string{"A"}}, "Invalid arguments: --class, --class-all, --hide, --hide-all, --define and --define-all require a package path."},
+		"class_all_alone":   {CmdRm{ClassAll: true}, "Invalid arguments: --class, --class-all, --hide, --hide-all, --define and --define-all require a package path."},
 		"class_and_all":     {CmdRm{Path: "a", Class: []string{"A"}, ClassAll: true}, "Invalid arguments: --class and --class-all cannot be used together."},
-		"pkg_and_class_all": {CmdRm{Path: "a", ClassAll: true, Pkg: []string{"a"}}, "Invalid arguments: dependencies, packages, classes and hidden directories cannot be removed in the same run."},
+		"pkg_and_class_all": {CmdRm{Path: "a", ClassAll: true, Pkg: []string{"a"}}, "Invalid arguments: dependencies, packages, classes, hidden directories and defines cannot be removed in the same run."},
 		"missing_class":     {CmdRm{Path: "a", Class: []string{"A", "B"}}, "There is no class B in res://a."},
 		"names_and_all":     {CmdRm{Engine: []string{"a"}, EngineAll: true}, "Invalid arguments: only one of --engine, --engine-all, --engine-checked-in, --engine-ephemeral and --engine-unused can be used."},
 		"kind_both":         {CmdRm{SpecCheckedIn: true, SpecEphemeral: true}, "Invalid arguments: only one of --spec, --spec-all, --spec-checked-in, --spec-ephemeral and --spec-unused can be used."},
@@ -366,6 +366,45 @@ func TestRmHiddenNotHidden(t *testing.T) {
 	}
 	out, code := runFailHelper(t, t.Name())
 	if want := "[x] Directory res://a/src is not hidden in res://a.\n"; code != 1 || out != want {
+		t.Errorf("exit code = %d, output = %q, want 1, %q", code, out, want)
+	}
+}
+
+func TestRmDefines(t *testing.T) {
+	m := withRmFS(t, map[string]string{"a/" + packageFileName: testRmPackage + "define = [\"BAR=2\", \"BAZ\", \"FOO\"]\n"})
+	withForce(t, false)
+	withQuiet(t, false)
+	withTTY(t, true)
+	withStdin(t, "y\ny\n")
+	out := stripStyles(captureStderr(t, (&CmdRm{Path: "a", Define: []string{"FOO", "BAR", "FOO"}}).Run))
+	want := "" +
+		"[?] Remove define BAR from res://a? [y/n] " +
+		"[?] Remove define FOO from res://a? [y/n] " +
+		"[•] Removed define BAR.\n" +
+		"[•] Removed define FOO.\n" +
+		"[•] Success!\n"
+	if out != want {
+		t.Errorf("output = %q, want %q", out, want)
+	}
+	if got, want := m.tree()["/games/my_game/a/"+packageFileName], "bind = \"4.3\"\nspec = \"4.3\"\nsyntax = 0\nstd = \"c++20\"\ndefine = [\"BAZ\"]\n"; got != want {
+		t.Errorf("config = %q, want %q", got, want)
+	}
+	withStdin(t, "y\n")
+	captureStderr(t, (&CmdRm{Path: "a", DefineAll: true}).Run)
+	if got, want := m.tree()["/games/my_game/a/"+packageFileName], "bind = \"4.3\"\nspec = \"4.3\"\nsyntax = 0\nstd = \"c++20\"\n"; got != want {
+		t.Errorf("config = %q, want %q", got, want)
+	}
+}
+
+func TestRmDefineNotSet(t *testing.T) {
+	if os.Getenv("GDPP_FAIL_HELPER") == "1" {
+		isTTY = false
+		withRmFS(t, map[string]string{"a/" + packageFileName: testRmPackage + "define = [\"FOO\"]\n"})
+		(&CmdRm{Path: "a", Define: []string{"BAR"}}).Run()
+		return
+	}
+	out, code := runFailHelper(t, t.Name())
+	if want := "[x] Define BAR is not set in res://a.\n"; code != 1 || out != want {
 		t.Errorf("exit code = %d, output = %q, want 1, %q", code, out, want)
 	}
 }

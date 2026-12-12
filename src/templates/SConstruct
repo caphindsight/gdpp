@@ -42,6 +42,10 @@ else:
         env["GDPP_INCPATH"] = list(env["CPPPATH"])
         env["_CPPINCFLAGS"] = "-iquote " + sources_root + " " + env["_CPPINCFLAGS"].replace("CPPPATH", "GDPP_INCPATH")
     env.Prepend(CPPPATH=[sources_root])
+{{- if .Defines}}
+    # The package's defines, from its define setting.
+    env.Append(CPPDEFINES=[{{.Defines}}])
+{{- end}}
     # The name of the package's class of tasks, which Async types name.
     env.Append(CPPDEFINES=[("GDPP_ASYNC_CLASS", {{printf "%q" .AsyncClass}})])
     # The name of the package's runner of tests, which gd++ test runs.

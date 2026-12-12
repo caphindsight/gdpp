@@ -524,10 +524,12 @@ ctx.package.id       the package's id: the name of its directory, e.g. "my_game"
 ctx.package.prefix   the prefix of the classes that GD++ adds to the package: prefix in .gd++pkg, or the id in PascalCase, e.g. "MyGame"
 ctx.package.path     the res:// path of the package's directory, e.g. "res://addons/my_game", or "res://" for a package at the project's root
 ctx.package.std      the package's C++ standard: std in .gd++pkg, e.g. "c++20"
+ctx.package.defines  the package's defines: define in .gd++pkg, as a table of values by name, e.g. {DEMO = "1", LEVEL = "2"}
 ```
 
-- They are strings.
-- Outside a package, e.g. `gd++ trans` on a file that isn't in one, `ctx.package` is an empty table: its fields are `nil`.
+- They are strings, except `defines`.
+- A define without a value has the value `"1"`. A name that isn't defined is `nil`, e.g. `if ctx.package.defines.DEMO then ... end`.
+- Outside a package, e.g. `gd++ trans` on a file that isn't in one, the other fields are `nil`, and `defines` is empty.
 - `path` doesn't end with `/`, except `"res://"`.
 - E.g. a macro can name a class after the package: `ctx.package.prefix .. "Stats"`.
 - See `gd++ man packages` for the settings.

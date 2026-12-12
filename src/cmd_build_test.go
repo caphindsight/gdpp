@@ -541,3 +541,28 @@ func TestGenerateRegisterTypesStaticStructClash(t *testing.T) {
 		t.Errorf("exit code = %d, output = %q, want 1, %q", code, out, want)
 	}
 }
+
+func TestGenerateBuildCacheDefines(t *testing.T) {
+	m := withBuildFS(t)
+	pkg := NewPath("/games/my_game/src/pkg")
+	pkg.Cd(packageFileName).WriteString("define = [\"FOO\", \"LEVEL=2\"]\n" + buildPkgConfig)
+	captureStderr(t, func() { generateBuildCache(LoadProject(Cwd()), LoadPackage(Cwd())) })
+	sconstruct := m.tree()["/games/my_game/src/pkg/.gd++build/SConstruct"]
+	if want := `env.Append(CPPDEFINES=["FOO", ("LEVEL", "2")])`; !strings.Contains(sconstruct, want) {
+		t.Errorf("SConstruct = %s\nwant it to contain %q", sconstruct, want)
+	}
+}
+
+func TestLoadPackageDuplicateDefine(t *testing.T) {
+	if os.Getenv("GDPP_FAIL_HELPER") == "1" {
+		isTTY = false
+		withBuildFS(t)
+		NewPath("/games/my_game/src/pkg").Cd(packageFileName).WriteString("define = [\"FOO\", \"FOO=2\"]\n" + buildPkgConfig)
+		LoadPackage(Cwd())
+		return
+	}
+	out, code := runFailHelper(t, t.Name())
+	if want := "[x] Duplicate define FOO in res://src/pkg/.gd++pkg.\n"; code != 1 || out != want {
+		t.Errorf("exit code = %d, output = %q, want 1, %q", code, out, want)
+	}
+}

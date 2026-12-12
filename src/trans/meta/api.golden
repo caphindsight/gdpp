@@ -103,3 +103,4 @@ field SizedVirtual.Return string
 field Declaration.Benches []string
 field Options.Docs bool
 field Declaration.Statics bool
+field Options.Defines []string

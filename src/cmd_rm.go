@@ -6,10 +6,10 @@ import (
 )
 
 // CmdRm removes deps from the project's caches, packages from the project, or
-// classes or hidden directories from a package; one of these per run. Every removal is confirmed
+// classes, hidden directories or defines from a package; one of these per run. Every removal is confirmed
 // first.
 type CmdRm struct {
-	Path            string   `arg:"positional" help:"the package to remove classes or hidden directories from"`
+	Path            string   `arg:"positional" help:"the package to remove classes, hidden directories or defines from"`
 	Bind            []string `arg:"--bind" placeholder:"NAME" help:"remove these Godot C++ bindings"`
 	BindAll         bool     `arg:"--bind-all" help:"remove all Godot C++ bindings"`
 	BindCheckedIn   bool     `arg:"--bind-checked-in" help:"remove all checked in Godot C++ bindings"`
@@ -36,6 +36,8 @@ type CmdRm struct {
 	ClassAll        bool     `arg:"--class-all" help:"remove all classes from the package"`
 	Hide            []string `arg:"--hide" placeholder:"DIR" help:"stop hiding these directories of the package from Godot, deleting their .gdignore files"`
 	HideAll         bool     `arg:"--hide-all" help:"stop hiding all directories of the package from Godot"`
+	Define          []string `arg:"--define" placeholder:"NAME" help:"remove these defines from the package"`
+	DefineAll       bool     `arg:"--define-all" help:"remove all defines from the package"`
 }
 
 // rmKind is what to remove of one kind of dep: the named deps, or with no
@@ -86,6 +88,10 @@ func (c *CmdRm) Run() {
 	}
 	if len(c.Hide) > 0 || c.HideAll {
 		c.removeHidden(ParsePath(c.Path))
+		return
+	}
+	if len(c.Define) > 0 || c.DefineAll {
+		c.removeDefines(ParsePath(c.Path))
 		return
 	}
 	p := LoadProject(Cwd())
@@ -178,12 +184,14 @@ func (c *CmdRm) confirmPackages(what string, plural bool) {
 func (c *CmdRm) validate() []rmKind {
 	classes := len(c.Class) > 0 || c.ClassAll
 	hidden := len(c.Hide) > 0 || c.HideAll
-	if c.Path != "" && !classes && !hidden {
+	defines := len(c.Define) > 0 || c.DefineAll
+	if c.Path != "" && !classes && !hidden && !defines {
 		LogFatal("Invalid arguments: the syntax for removing a package is `gd++ rm --pkg %s`.", c.Path)
 	}
-	Assert(c.Path != "" || !classes && !hidden, "Invalid arguments: --class, --class-all, --hide and --hide-all require a package path.")
+	Assert(c.Path != "" || !classes && !hidden && !defines, "Invalid arguments: --class, --class-all, --hide, --hide-all, --define and --define-all require a package path.")
 	Assert(len(c.Class) == 0 || !c.ClassAll, "Invalid arguments: --class and --class-all cannot be used together.")
 	Assert(len(c.Hide) == 0 || !c.HideAll, "Invalid arguments: --hide and --hide-all cannot be used together.")
+	Assert(len(c.Define) == 0 || !c.DefineAll, "Invalid arguments: --define and --define-all cannot be used together.")
 	kinds := []rmKind{ // in the order of depKinds
 		{names: c.Bind, checkedIn: c.BindAll || c.BindCheckedIn, ephemeral: c.BindAll || c.BindEphemeral, unused: c.BindUnused},
 		{names: c.Spec, checkedIn: c.SpecAll || c.SpecCheckedIn, ephemeral: c.SpecAll || c.SpecEphemeral, unused: c.SpecUnused},
@@ -213,11 +221,11 @@ func (c *CmdRm) validate() []rmKind {
 	}
 	Assert(len(c.Pkg) == 0 || !c.PkgAll, "Invalid arguments: --pkg and --pkg-all cannot be used together.")
 	Assert(!c.Dir || len(c.Pkg) > 0 || c.PkgAll, "Invalid arguments: --dir can only be used with --pkg or --pkg-all.")
-	switch n := countTrue(slices.Max(counts) > 0 || depFlags > 0, len(c.Pkg) > 0 || c.PkgAll, classes, hidden); {
+	switch n := countTrue(slices.Max(counts) > 0 || depFlags > 0, len(c.Pkg) > 0 || c.PkgAll, classes, hidden, defines); {
 	case n == 0:
-		LogFatal("Invalid arguments: a --bind, --spec, --engine, --dep, --pkg, --class or --hide option is required.")
+		LogFatal("Invalid arguments: a --bind, --spec, --engine, --dep, --pkg, --class, --hide or --define option is required.")
 	case n > 1:
-		LogFatal("Invalid arguments: dependencies, packages, classes and hidden directories cannot be removed in the same run.")
+		LogFatal("Invalid arguments: dependencies, packages, classes, hidden directories and defines cannot be removed in the same run.")
 	}
 	return kinds
 }
@@ -338,4 +346,32 @@ func rmPath(p Path) {
 	name := p.ToString() // before p is gone
 	p.Remove()
 	LogInfo("Deleted %s.", name)
+}
+
+// removeDefines removes the defines given by --define or --define-all, by
+// name, from the package at root.
+func (c *CmdRm) removeDefines(root Path) {
+	pkg := LoadPackageAt(root)
+	has := func(names []string, d string) bool { return slices.Contains(names, defineName(d)) }
+	names := uniqueSorted(c.Define, strings.Compare) // so each is confirmed once, in order
+	for _, name := range names {
+		Assert(slices.ContainsFunc(pkg.Config.Defines, func(d string) bool { return defineName(d) == name }), "Define %s is not set in %s.", name, root.ToString())
+		Confirm("Remove define %s from %s?", name, root.ToString())
+	}
+	if c.DefineAll {
+		if len(pkg.Config.Defines) == 0 {
+			LogWarn("Nothing to remove.")
+			return
+		}
+		for _, d := range pkg.Config.Defines {
+			names = append(names, defineName(d))
+		}
+		Confirm("Remove all defines %s from %s?", strings.Join(names, ", "), root.ToString())
+	}
+	pkg.Config.Defines = slices.DeleteFunc(slices.Clone(pkg.Config.Defines), func(d string) bool { return has(names, d) })
+	root.Cd(packageFileName).WriteString(pkg.Config.Encode())
+	for _, name := range names {
+		LogInfo("Removed define %s.", name)
+	}
+	LogInfo("Success!")
 }

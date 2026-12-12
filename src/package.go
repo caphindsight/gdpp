@@ -83,6 +83,7 @@ type PackageConfig struct {
 	HotReload   *bool          `toml:"hot_reload,omitempty"`   // default: true
 	MacroDepth  *int           `toml:"macro_depth,omitempty"`  // default: defaultPackageMacroDepth
 	Hidden      []string       `toml:"hide,omitempty"`         // package-relative directories Godot skips
+	Defines     []string       `toml:"define,omitempty"`       // the preprocessor defines of its C++ code: NAME or NAME=VALUE
 	Names       ProjectNames   `toml:"names,omitempty"`        // the C++ names generated from project.godot, see names.go
 	Classes     []PackageClass `toml:"class,omitempty"`
 }
@@ -100,6 +101,7 @@ type PackageClass struct {
 
 var (
 	classNameRegexp = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
+	defineRegexp    = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*(=.*)?$`)
 	nonAlnumRegexp  = regexp.MustCompile(`[^A-Za-z0-9]+`)
 )
 
@@ -254,10 +256,28 @@ func DefaultPackageConfig() PackageConfig {
 	return PackageConfig{Syntax: defaultPackageSyntax, CppStandard: defaultPackageCppStandard}
 }
 
-// Sort sorts c's classes by name, and its hidden directories.
+// Sort sorts c's classes by name, its hidden directories, and its defines.
 func (c *PackageConfig) Sort() {
 	slices.SortFunc(c.Classes, func(a, b PackageClass) int { return strings.Compare(a.Name, b.Name) })
 	slices.Sort(c.Hidden)
+	slices.Sort(c.Defines)
+}
+
+// defineName returns the name of the define d, NAME or NAME=VALUE.
+func defineName(d string) string {
+	name, _, _ := strings.Cut(d, "=")
+	return name
+}
+
+// defineProblem returns why d isn't a valid define of a package, or "".
+func defineProblem(d string) string {
+	switch {
+	case !defineRegexp.MatchString(d):
+		return "it must be NAME or NAME=VALUE, e.g. FOO or FOO=2"
+	case strings.HasPrefix(d, "GDPP_"):
+		return "names that start with GDPP_ are reserved for GD++"
+	}
+	return ""
 }
 
 // hiddenDir returns s, a directory inside a package, as the hide setting
@@ -335,6 +355,10 @@ func LoadPackage(p Path) Package {
 	for i, d := range config.Hidden {
 		Assert(hiddenDir(d) == d, "Invalid hidden directory %q in %s: it must be a relative path inside the package, e.g. src.", d, file.ToString())
 		Assert(!slices.Contains(config.Hidden[:i], d), "Duplicate hidden directory %s in %s.", d, file.ToString())
+	}
+	for i, d := range config.Defines {
+		Assert(defineProblem(d) == "", "Invalid define %q in %s: %s.", d, file.ToString(), defineProblem(d))
+		Assert(!slices.ContainsFunc(config.Defines[:i], func(o string) bool { return defineName(o) == defineName(d) }), "Duplicate define %s in %s.", defineName(d), file.ToString())
 	}
 
 	return Package{

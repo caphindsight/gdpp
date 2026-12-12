@@ -356,8 +356,9 @@ func generateBuildCache(p Project, pkg Package) {
 	cache := pkg.BuildCache
 	state := cache.Cd("build.toml")
 	config := pkg.Config
-	// Names only affect the generated files, and the engine and the test timeout only run tests.
-	config.Classes, config.Hidden, config.Names, config.Engine, config.TestTimeout = nil, nil, ProjectNames{}, "", nil
+	// Names only affect the generated files, and the engine and the test timeout only run tests. SCons recompiles
+	// what a changed define affects.
+	config.Classes, config.Hidden, config.Defines, config.Names, config.Engine, config.TestTimeout = nil, nil, nil, ProjectNames{}, "", nil
 	stateText := encodeToml(struct {
 		Id     string        `toml:"id"`
 		Config PackageConfig `toml:"config"`
@@ -377,7 +378,17 @@ func generateBuildCache(p Project, pkg Package) {
 		state.WriteString(stateText)
 	}
 
+	// The package's defines, as the entries of SCons's CPPDEFINES.
+	var defines []string
+	for _, d := range pkg.Config.Defines {
+		if name, value, ok := strings.Cut(d, "="); ok {
+			defines = append(defines, fmt.Sprintf("(%q, %q)", name, value))
+		} else {
+			defines = append(defines, fmt.Sprintf("%q", d))
+		}
+	}
 	writeTemplate(cache.Cd("SConstruct"), sconstructTemplate, map[string]any{
+		"Defines":         strings.Join(defines, ", "),
 		"Id":              pkg.Id,
 		"CppStandard":     pkg.Config.CppStandard,
 		"Color":           isTTY,

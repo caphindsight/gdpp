@@ -162,6 +162,7 @@ type Options struct {
 	PackageID     string       // The package's ID, e.g. "foo", which macros see. Default: none.
 	PackagePrefix string       // The prefix of the classes that GD++ adds to the package, e.g. "Foo", which macros see. Default: none.
 	CppStandard   string       // The package's C++ standard, e.g. "c++17", which macros see. Default: none.
+	Defines       []string     // The package's preprocessor defines, each "NAME" or "NAME=VALUE", which macros see. Default: none.
 	MacroTimeout  int          // The seconds that one macro or template invocation may run. Default: 0, 20 seconds.
 	MacroDepth    int          // How deeply macro and template invocations may nest. Default: 0, 64 levels.
 	Docs          bool         // Whether Generate also returns each class's Godot XML documentation. Default: false.

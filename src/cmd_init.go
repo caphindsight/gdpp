@@ -33,6 +33,7 @@ type CmdInit struct {
 	NoHotReload bool     `arg:"--nohotreload" help:"make the editor load the package's library only once, e.g. to work around Godot crashing on reload"`
 	MacroDepth  *int     `arg:"--macro-depth" placeholder:"LEVELS" help:"how deeply the package's macro and template invocations may nest [default: 64]"`
 	Hide        []string `arg:"--hide" placeholder:"DIR" help:"hide these directories of the package from Godot, e.g. src, with a .gdignore file in each"`
+	Define      []string `arg:"--define" placeholder:"NAME[=VALUE]" help:"define these preprocessor names for the package's C++ code, e.g. FOO or FOO=2"`
 	Class       string   `arg:"--class" placeholder:"NAME" help:"the name of a class to add or update in the package"`
 	Include     string   `arg:"--include" placeholder:"PATH" help:"the class's header, e.g. pkg://my_node.h"`
 	NoInclude   bool     `arg:"--noinclude" help:"remove the class's header, or create the class without one"`
@@ -50,16 +51,16 @@ type CmdInit struct {
 func (c *CmdInit) Run() {
 	c.Syntax = chosenSyntax(c.Syntax, c.Nightly)
 	if c.Path == "" {
-		Assert(!c.Update && c.Bind == "" && c.Spec == "" && c.Engine == "" && !c.NoEngine && c.Syntax == nil && c.Std == "" && c.Prefix == "" && c.QuitTimeout == nil && c.TestTimeout == nil && !c.HotReload && !c.NoHotReload && c.MacroDepth == nil && len(c.Hide) == 0 && c.Class == "",
-			"Invalid arguments: --update, --bind, --spec, --engine, --noengine, --syntax, --std, --prefix, --quit-timeout, --test-timeout, --hotreload, --nohotreload, --macro-depth, --hide and --class require a package path.")
+		Assert(!c.Update && c.Bind == "" && c.Spec == "" && c.Engine == "" && !c.NoEngine && c.Syntax == nil && c.Std == "" && c.Prefix == "" && c.QuitTimeout == nil && c.TestTimeout == nil && !c.HotReload && !c.NoHotReload && c.MacroDepth == nil && len(c.Hide) == 0 && len(c.Define) == 0 && c.Class == "",
+			"Invalid arguments: --update, --bind, --spec, --engine, --noengine, --syntax, --std, --prefix, --quit-timeout, --test-timeout, --hotreload, --nohotreload, --macro-depth, --hide, --define and --class require a package path.")
 		c.assertNoClassFlags()
 		c.initProject()
 		return
 	}
 	Assert(c.Vcs == "" && !c.Presets && !c.NoPresets, "Invalid arguments: --vcs, --presets and --nopresets cannot be used with a package path.")
 	if c.Class != "" {
-		Assert(c.Bind == "" && c.Spec == "" && c.Engine == "" && !c.NoEngine && c.Syntax == nil && c.Std == "" && c.Prefix == "" && c.QuitTimeout == nil && c.TestTimeout == nil && !c.HotReload && !c.NoHotReload && c.MacroDepth == nil && len(c.Hide) == 0,
-			"Invalid arguments: --bind, --spec, --engine, --noengine, --syntax, --std, --prefix, --quit-timeout, --test-timeout, --hotreload, --nohotreload, --macro-depth and --hide cannot be used with --class.")
+		Assert(c.Bind == "" && c.Spec == "" && c.Engine == "" && !c.NoEngine && c.Syntax == nil && c.Std == "" && c.Prefix == "" && c.QuitTimeout == nil && c.TestTimeout == nil && !c.HotReload && !c.NoHotReload && c.MacroDepth == nil && len(c.Hide) == 0 && len(c.Define) == 0,
+			"Invalid arguments: --bind, --spec, --engine, --noengine, --syntax, --std, --prefix, --quit-timeout, --test-timeout, --hotreload, --nohotreload, --macro-depth, --hide and --define cannot be used with --class.")
 		c.initClass(ParsePath(c.Path))
 		return
 	}
@@ -75,6 +76,9 @@ func (c *CmdInit) Run() {
 	Assert(c.TestTimeout == nil || *c.TestTimeout > 0, "Invalid arguments: --test-timeout must be positive.")
 	Assert(!c.HotReload || !c.NoHotReload, "Invalid arguments: --hotreload and --nohotreload cannot be used together.")
 	Assert(c.MacroDepth == nil || *c.MacroDepth > 0, "Invalid arguments: --macro-depth must be positive.")
+	for _, d := range c.Define {
+		Assert(defineProblem(d) == "", "Invalid arguments: %q is not a valid define: %s.", d, defineProblem(d))
+	}
 	if s := c.Syntax; s != nil {
 		Assert(*s >= 0, "Invalid arguments: --syntax cannot be negative.")
 		if *s == trans.NightlySyntax {
@@ -313,6 +317,14 @@ func (c *CmdInit) setPackageFlags(config *PackageConfig) (changes []string) {
 		}
 	}
 	slices.Sort(config.Hidden)
+	for _, d := range c.Define { // Each replaces the define of its name.
+		if slices.Contains(config.Defines, d) {
+			continue
+		}
+		config.Defines = append(slices.DeleteFunc(config.Defines, func(o string) bool { return defineName(o) == defineName(d) }), d)
+		changes = append(changes, "define "+strings.Replace(d, "=", " to ", 1))
+	}
+	slices.Sort(config.Defines)
 	if d := c.MacroDepth; d != nil && *d != (Package{Config: *config}).MacroDepth() {
 		config.MacroDepth = nil // the default
 		if *d != defaultPackageMacroDepth {
