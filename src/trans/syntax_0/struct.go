@@ -2,12 +2,13 @@ package syntax_0
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 )
 
 // structModel is a checked struct: a C++ value type, which Godot sees as a Dictionary of its fields, and of Callables
 // of its funcs, those without @static or @private. Godot sees its @static funcs without @private as the static methods
-// of a class of its name, which has no objects.
+// of a class of its name, which has no objects. Its @factory adds a @static func to them, which makes a struct from its fields' values.
 type structModel struct {
 	name    string
 	st      *Struct
@@ -59,12 +60,20 @@ func (u *unit) buildStructs() error {
 }
 
 func (u *unit) buildStruct(st *Struct) (*structModel, error) {
-	if _, err := u.annotations(st.Annotations, "a struct"); err != nil {
+	a, err := u.annotations(st.Annotations, "a struct", "factory")
+	if err != nil {
 		return nil, err
 	}
+	members, names := st.Members, map[string]bool{}
+	var factory *Func // Checked after the members, but its name is taken before them.
+	if fa := a["factory"]; fa != nil {
+		if factory, err = u.structFactory(fa, st); err != nil {
+			return nil, err
+		}
+		members, names[factory.Name] = append(slices.Clip(members), &Member{Func: factory}), true
+	}
 	m := &structModel{name: st.Name, st: st}
-	names := map[string]bool{}
-	for _, member := range st.Members {
+	for _, member := range members {
 		keyword, pos := member.keyword()
 		name := ""
 		switch {
@@ -103,6 +112,9 @@ func (u *unit) buildStruct(st *Struct) (*structModel, error) {
 			name = v.Name
 		case member.Func != nil:
 			f := member.Func
+			if f == factory {
+				delete(names, f.Name)
+			}
 			if _, err := u.annotations(f.Annotations, "a struct func", "const", "private", "static"); err != nil {
 				return nil, err
 			}
@@ -147,6 +159,43 @@ func (u *unit) buildStruct(st *Struct) (*structModel, error) {
 		}
 	}
 	return m, nil
+}
+
+// structFactory returns the @static func that the @factory a of struct st declares: it returns a new struct, and
+// takes the values of its fields, in order, which default to their initial values. It's named create, or as a's
+// argument says.
+func (u *unit) structFactory(a *Annotation, st *Struct) (*Func, error) {
+	name := "create"
+	if len(a.Args) > 1 {
+		return nil, u.errorAt(a.Args[1].Pos, len(a.Args[1].Value), "Annotation @factory takes at most one name on a struct: for create.", "")
+	}
+	if len(a.Args) == 1 {
+		arg := a.Args[0]
+		if !isString(arg.Value) {
+			return nil, u.errorAt(arg.Pos, len(arg.Value), "Annotation @factory takes names as strings.", "E.g. \"@factory(\\\"create\\\")\".")
+		}
+		var err error
+		if name, err = u.argValue(arg); err != nil {
+			return nil, err
+		}
+		if !identRegexp.MatchString(name) {
+			return nil, u.errorAt(arg.Pos, len(arg.Value), fmt.Sprintf("The function name %q isn't valid.", name), "Give a name, or no argument for create.")
+		}
+	}
+	var params []*Param
+	body := " " + st.Name + " result;"
+	for _, member := range st.Members {
+		v := member.Var
+		if v == nil {
+			continue
+		}
+		// The default is the field of a new struct, since an initial value may use other fields.
+		params = append(params, &Param{Pos: v.Pos, Name: v.Name, Type: v.Type, Default: &Default{Pos: v.Pos, Expr: st.Name + "{}." + v.Name, Generated: true}})
+		body += fmt.Sprintf(" result.%s = %s;", v.Name, v.Name)
+	}
+	doc := fmt.Sprintf("Returns a new %s: a [Dictionary] of its fields, and of [Callable]s of its functions. It takes the values of the fields, in order. A field without an argument gets its initial value.", st.Name)
+	return &Func{Pos: a.Pos, Doc: &Doc{Pos: a.Pos, Text: doc}, Annotations: []*Annotation{{Pos: a.Pos, Name: "static"}}, Name: name, Params: params,
+		Return: &Type{Pos: a.Pos, Name: st.Name}, Body: &Block{Pos: a.Pos, TextPos: a.Pos, Text: body + " return result; ", Generated: true}}, nil
 }
 
 // structType reports t, which typ names, if a member of struct owner, what, can't have it: the struct converts every

@@ -384,11 +384,11 @@ func (u *unit) declarations() ([]meta.Declaration, error) {
 		case s.trait != nil:
 			decls = append(decls, meta.Declaration{Name: s.name, Kind: meta.TraitDecl, Base: baseName(s.trait.Extends)})
 		case s.strukt != nil:
-			decls = append(decls, meta.Declaration{Name: s.name, Kind: meta.StructDecl, Statics: slices.ContainsFunc(s.strukt.Members, func(m *Member) bool {
-				has := func(name string) bool {
-					return slices.ContainsFunc(m.Func.Annotations, func(a *Annotation) bool { return a.Name == name })
-				}
-				return m.Func != nil && has("static") && !has("private")
+			has := func(list []*Annotation, name string) bool {
+				return slices.ContainsFunc(list, func(a *Annotation) bool { return a.Name == name })
+			}
+			decls = append(decls, meta.Declaration{Name: s.name, Kind: meta.StructDecl, Statics: has(s.strukt.Annotations, "factory") || slices.ContainsFunc(s.strukt.Members, func(m *Member) bool {
+				return m.Func != nil && has(m.Func.Annotations, "static") && !has(m.Func.Annotations, "private")
 			})})
 		default:
 			decls = append(decls, meta.Declaration{Name: s.name, Kind: meta.EnumDecl, Base: s.base, Values: s.values, Bitfield: s.bitfield})

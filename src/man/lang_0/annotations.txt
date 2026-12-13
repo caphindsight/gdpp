@@ -254,7 +254,14 @@ Functions of traits only take `@const`. The functions of a class that implement 
 
 # Structs
 
-Structs take no annotations. Their vars take:
+Structs take:
+
+@factory and @factory(CREATE)
+  Declare a static function that makes a struct from the values of its fields, in order, for scripts: `Hit.create(Vector3.UP, 10)`. Every argument is optional: a field without one keeps its initial value.
+  - Without an argument, it's named `create`.
+  - With an argument: its name, as a string, e.g. `@factory("make")`.
+
+Their vars take:
 
 @shader("skip")
   Leave the var out of the struct that shaders see, e.g. a var of a type that shaders can't take. Takes exactly this argument. See "Structs" in `gd++ man shaders`.

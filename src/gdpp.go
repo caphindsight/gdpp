@@ -121,7 +121,7 @@ func gdppClasses(files []gdppFile) []gdppClass {
 	return classes
 }
 
-// gdppStaticStructs returns the structs that files declare whose @static
+// gdppStaticStructs returns the structs that files declare with @factory, or whose @static
 // functions scripts call, sorted by name. Each registers a class of its name.
 func gdppStaticStructs(files []gdppFile) []gdppClass {
 	var structs []gdppClass

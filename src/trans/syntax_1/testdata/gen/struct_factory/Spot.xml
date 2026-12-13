@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="Spot" inherits="Object" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/godotengine/godot/master/doc/class.xsd">
+	<brief_description>
+	</brief_description>
+	<description>
+	</description>
+	<tutorials>
+	</tutorials>
+	<methods>
+		<method name="make" qualifiers="static">
+			<return type="Dictionary" />
+			<param index="0" name="at" type="Vector3" default="Spot{}.at" />
+			<param index="1" name="hit" type="Dictionary" default="Spot{}.hit" />
+			<description>
+				Returns a new Spot: a [Dictionary] of its fields, and of [Callable]s of its functions. It takes the values of the fields, in order. A field without an argument gets its initial value.
+			</description>
+		</method>
+		<method name="origin" qualifiers="static">
+			<return type="Dictionary" />
+			<description>
+			</description>
+		</method>
+	</methods>
+</class>

@@ -1,0 +1,5 @@
+@factory
+struct Hit {
+  var damage: int
+  var create: int
+}

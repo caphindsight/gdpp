@@ -1,0 +1,4 @@
+input.gd++:1:10: The function name "no name" isn't valid.
+ 1 | @factory("no name")
+   |          ^^^^^^^^^
+Hint: Give a name, or no argument for create.

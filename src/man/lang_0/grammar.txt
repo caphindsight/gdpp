@@ -29,7 +29,7 @@ FileHead    = ClassHead | ExternHead | TraitHead | StructHead | EnumHead | Macro
 ClassHead   = Doc? Annotation* 'class_name' Ident ( 'extends' Type )? Implements*
 ExternHead  = Doc? Annotation* 'extern_name' Ident ( 'extends' Type )?
 TraitHead   = Doc? Annotation* 'trait_name' Ident ( 'extends' Type )?
-StructHead  = Doc? 'struct_name' Ident
+StructHead  = Doc? Annotation* 'struct_name' Ident
 EnumHead    = Doc? Annotation* 'enum_name' Ident ( 'extends' EnumBase )? EnumEntry*
 MacroHead   = ( 'macro_name' | 'template_name' ) Ident '(' MacroParams? ')' Body
 LibraryHead = 'macro_library' Body
@@ -51,7 +51,7 @@ Class       = Doc? Annotation* 'class' Ident '{' ( 'extends' Type )? Implements*
 Implements  = 'implements' Type ( ',' Type )*
 Extern      = Doc? Annotation* 'extern' Ident '{' ( 'extends' Type )? Member* '}'
 Trait       = Doc? Annotation* 'trait' Ident '{' ( 'extends' Type )? Member* '}'
-Struct      = Doc? 'struct' Ident '{' Member* '}'
+Struct      = Doc? Annotation* 'struct' Ident '{' Member* '}'
 
 Member      = Code
             | Annotation* 'ctor' Block

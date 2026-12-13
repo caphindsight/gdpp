@@ -273,7 +273,7 @@ gd.trait { name = "Valued", extends = "Node", body = function()
 end }
 ```
 
-gd.struct { name, doc, body }
+gd.struct { name, doc, annotations, body }
   A struct. Its `body` emits its fields with `gd.var`, its functions with `gd.func`, and `gd.decl`, `gd.impl` and `gd.decl_impl` blocks. See `gd++ man structs`.
 ```lua
 gd.struct { name = "Hit", doc = "What hit a character.", body = function()

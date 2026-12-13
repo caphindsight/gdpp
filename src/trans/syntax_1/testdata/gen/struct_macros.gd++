@@ -48,3 +48,11 @@ template constant_func(name, value) {
 macro plus_one(x) {
   gd.text(x .. " += 1;")
 }
+
+// A struct that scripts create.
+template factory_struct(name) {
+  @factory
+  struct ${name} {
+    var width: float = 1.0
+  }
+}

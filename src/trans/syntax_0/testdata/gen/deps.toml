@@ -487,6 +487,12 @@ file = "struct_macros.gd++"
 source_name = "package/struct_macros.gd++"
 
 [[dep]]
+name = "factory_struct"
+kind = "Template"
+file = "struct_macros.gd++"
+source_name = "package/struct_macros.gd++"
+
+[[dep]]
 name = "twice"
 kind = "Macro"
 file = "struct_macros.gd++"

@@ -58,7 +58,7 @@ struct Hit {
 - Both are the same kind of struct. Files can mix them with classes, externs and traits. See `gd++ man files`.
 - An inline struct can also come after `class_name`, like an inline class.
 - A struct has no base class, and implements no traits.
-- A struct takes a doc comment, but no annotations.
+- A struct takes a doc comment, and one annotation: `@factory`. See "Creating structs in scripts" below.
 - A struct's name is a type of the package, like a class's: every file of the package can use it.
 
 # Fields
@@ -144,7 +144,7 @@ Hit copy = hit;                            // a copy: changing it doesn't change
 ```
 
 - A struct is an aggregate, so braces set its fields, in order or by name.
-- A private field from a `decl` block, or a constructor, makes it a plain class instead, which braces can't fill. Then give it a `@static` factory function.
+- A private field from a `decl` block, or a constructor, makes it a plain class instead, which braces can't fill. Then give it `@factory`, or a `@static` factory function.
 
 # What Godot sees
 
@@ -202,8 +202,35 @@ print(hit.damage)
 - Default values work, unlike in `Callable`s.
 - The class has no objects: `Hit.new()` is an error. A `Hit` is still a `Dictionary`.
 - `@private` functions aren't in the class.
-- A struct without such functions has no class.
+- A struct without such functions, and without `@factory`, has no class.
 - The class gets the struct's doc comment, and those of the functions. See `gd++ man docs`.
+
+# Creating structs in scripts
+
+`@factory` gives the struct's class a static function `create`, which makes a struct from the values of its fields:
+
+```gd++
+@factory
+struct Hit {
+  var point: Vector3
+  var damage: int = 1
+}
+```
+
+```gdscript
+var hit = Hit.create()                    # the fields' initial values
+var aimed = Hit.create(Vector3.UP)        # point, and the initial damage
+var strong = Hit.create(Vector3.UP, 10)   # point and damage
+print(strong.damage)
+```
+
+- It takes the fields' values, in the order of the declarations.
+- Every argument is optional: a field without one keeps its initial value. So any number of the first fields works.
+- It returns the struct as a `Dictionary`, with its functions' `Callable`s, like every struct that scripts get.
+- It's a `@static` function of the struct, so the struct has a class. See "Static functions in scripts" above.
+- GD++ code can call it too, e.g. `Hit::create(Vector3(), 10)`.
+- Another name: `@factory("make")` names it `make`.
+- A struct can't have a member named like it.
 
 # Where only the fields go
 
@@ -245,7 +272,7 @@ GDPP_STRUCT(Hit)
 - `_gdpp_from` makes a struct from a `Dictionary`.
 - A struct that shaders can use also gets `_gdpp_gpu_name` and `_gdpp_gpu_fields`, which tell GD++'s runtime of shaders its name and the fields that shaders see. `Hit` has neither: its field `by` is a `Node3D`, which shaders can't take.
 - `GDPP_STRUCT` tells godot-cpp's bindings to pass the struct as a `Dictionary`.
-- A struct with `@static` functions that scripts call also gets `_gdpp_bind_statics`, which binds them, and the class that holds them, after `GDPP_STRUCT`:
+- A struct with `@factory`, or with `@static` functions that scripts call, also gets `_gdpp_bind_statics`, which binds them, and the class that holds them, after `GDPP_STRUCT`:
 
 ```cpp
 namespace _gdpp_statics {

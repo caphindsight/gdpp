@@ -1,0 +1,33 @@
+enum DamageKind { FIRE, ICE }
+
+/// What hit a character.
+@factory
+struct Hit {
+  var point: Vector3
+  /// Hit points to take.
+  var damage: int = 1
+  var kind: DamageKind = ICE
+  var by: Node3D
+  var extra
+  var scale: float = {
+    return 1.5;
+  }
+  @const func is_lethal(hp: int) -> bool { return hp <= damage; }
+  decl {
+    int64_t helper_ = 0;
+  }
+}
+
+@factory("make")
+struct Spot {
+  var at: Vector3
+  var hit: Hit
+  @static func origin() -> Spot { return Spot{}; }
+}
+
+@factory
+struct Empty {
+}
+
+// A struct with @factory that a template of another file generates.
+invoke factory_struct(Size)

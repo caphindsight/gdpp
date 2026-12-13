@@ -133,7 +133,7 @@ type Declaration struct {
 	Tests         []string // For classes: the names of their tests, which gd++ test runs.
 	Benches       []string // For classes: the names of their benchmarks, which gd++ test --bench runs.
 	Test          bool     // For classes: whether @test makes it a class of tests, which only gd++ test registers.
-	// For structs: whether it has @static functions that scripts call, so the package registers a class of its name.
+	// For structs: whether it has @factory, or @static functions that scripts call, so the package registers a class of its name.
 	Statics bool
 }
 
