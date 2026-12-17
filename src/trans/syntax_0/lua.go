@@ -755,6 +755,84 @@ func str(v lua.LValue) (string, bool) {
 	return "", false
 }
 
+// luaTable returns t as a Lua table constructor, which evaluates to a copy of t, e.g. {"a", {x = 1}, [true] = 2}.
+// It's false if t holds what a constructor can't write: a function, or a table that holds itself.
+func luaTable(t *lua.LTable, inside map[*lua.LTable]bool) (string, bool) {
+	if inside[t] {
+		return "", false
+	}
+	inside[t] = true
+	defer delete(inside, t)
+	var items []string
+	for i, k := range sortedKeys(t) {
+		v, ok := luaValue(t.RawGet(k), inside)
+		key := ""
+		switch k := k.(type) {
+		case lua.LString:
+			key = "[" + luaQuote(string(k)) + "] = "
+			if identRegexp.MatchString(string(k)) && !luaKeywords[string(k)] {
+				key = string(k) + " = "
+			}
+		case *lua.LTable:
+			return "", false
+		default:
+			if k != lua.LNumber(i+1) { // Keys 1, 2, ... come first, as the constructor's positional entries.
+				var kv string
+				kv, ok = luaValue(k, inside)
+				key = "[" + kv + "] = "
+			}
+		}
+		if !ok {
+			return "", false
+		}
+		items = append(items, key+v)
+	}
+	return "{" + strings.Join(items, ", ") + "}", true
+}
+
+// luaValue returns v as a Lua expression, for luaTable.
+func luaValue(v lua.LValue, inside map[*lua.LTable]bool) (string, bool) {
+	switch v := v.(type) {
+	case lua.LString:
+		return luaQuote(string(v)), true
+	case lua.LNumber:
+		switch f := float64(v); {
+		case math.IsNaN(f):
+			return "(0/0)", true
+		case math.IsInf(f, 0):
+			return map[bool]string{true: "math.huge", false: "-math.huge"}[f > 0], true
+		}
+		return formatNumber(float64(v)), true
+	case lua.LBool:
+		return strconv.FormatBool(bool(v)), true
+	case *lua.LTable:
+		return luaTable(v, inside)
+	}
+	if c, ok := asCode(v); ok {
+		return "gd.code(" + luaQuote(c.block.Text) + ")", true
+	}
+	return "", false
+}
+
+// luaQuote returns s as a Lua string literal.
+func luaQuote(s string) string {
+	var sb strings.Builder
+	sb.WriteByte('"')
+	for i := 0; i < len(s); i++ {
+		switch c := s[i]; {
+		case c == '"' || c == '\\':
+			sb.WriteByte('\\')
+			sb.WriteByte(c)
+		case c < ' ' || c == 127:
+			fmt.Fprintf(&sb, "\\%03d", c)
+		default:
+			sb.WriteByte(c)
+		}
+	}
+	sb.WriteByte('"')
+	return sb.String()
+}
+
 // formatNumber formats f like Lua's tostring: whole numbers without a fraction.
 func formatNumber(f float64) string {
 	if f == math.Trunc(f) && math.Abs(f) < 1e15 {
@@ -1897,8 +1975,13 @@ func (r *run) instantiate(def *macroDef, values []lua.LValue) ([]*topItem, error
 		v := r.L.Get(-1)
 		r.L.Pop(1)
 		s, ok := str(v)
+		msg, hint := fmt.Sprintf("This hole is %s, but holes need a string, a number, a boolean, code or a table.", typeName(v)), ""
+		if t, isTable := v.(*lua.LTable); isTable {
+			s, ok = luaTable(t, map[*lua.LTable]bool{})
+			msg, hint = "This hole is a table that holds a function, or itself, which a Lua table constructor can't write.", "Tables in holes may hold strings, numbers, booleans, code and other tables."
+		}
 		if !ok {
-			return nil, (&Error{Pos: holePos, Len: end - i + 1, Msg: fmt.Sprintf("This hole is %s, but holes need a string, a number, a boolean or code.", typeName(v))}).withSource(def.src)
+			return nil, (&Error{Pos: holePos, Len: end - i + 1, Msg: msg, Hint: hint}).withSource(def.src)
 		}
 		s = strings.ReplaceAll(s, "\n", " ")
 		holes = append(holes, hole{line, outCol(), utf8.RuneCountInString(text[i : end+1]), utf8.RuneCountInString(s)})

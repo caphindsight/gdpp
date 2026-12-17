@@ -55,7 +55,8 @@ Facts:
 # Holes
 
 - `${EXPR}` is a hole: a Lua expression over the parameters, e.g. `${name}`, `${name .. "_changed"}` or `${gd.pascal(name)}`. For Lua's basics, see `gd++ man lua`.
-- A hole's value must be a string, a number, a boolean or code. Newlines in it become spaces.
+- A hole's value must be a string, a number, a boolean, code or a table. Newlines in it become spaces.
+- A table becomes a Lua table constructor, which evaluates to a copy of it, e.g. `{"a.h", {x = 1}, ["any key"] = true}`. See "Passing tables on".
 - Holes work anywhere in the body: in names, types, values, C++ code, strings and doc comments.
 - `$` followed by a name is still a node path, e.g. `$Hud/Score`.
 - Holes can use the helpers of `gd`, e.g. `gd.pascal` and `gd.quote`. See "Lua: case conversion" and the sections after it in `gd++ man macros`.
@@ -178,6 +179,38 @@ template inventory(first, second) {
 - A template's output may invoke templates and macros, e.g. `invoke stat(${name}, max = ${max})`.
 - Macros invoke templates with `gd.invoke`. See `gd++ man macros`.
 - A common split: a template holds the code that never changes, as readable GD++, and a macro adds the parts that need loops or checks.
+
+# Passing tables on
+
+A template can't loop over a table, but it can pass one on to a macro or template. Write its hole into a Lua table, with `invoke name { ... }`:
+
+```gd++
+template wrapper(name, headers = {}) {
+  class ${name} {
+    extends Node
+    @global decl {
+      invoke includes { ${headers} };
+    }
+  }
+}
+
+macro includes(headers) {
+  for _, h in ipairs(headers) do
+    gd.text("#include " .. h .. "\n")
+  end
+}
+```
+
+```gd++
+invoke wrapper(Plain)
+invoke wrapper(Rich, headers = ["<vector>", "\"rich.h\""])
+```
+
+- `includes` gets a copy of `headers`: an empty table for `Plain`.
+- Nested tables work, e.g. `{ {path = "a.h"}, {path = "b.h"} }`, and keys of any kind: names, numbers, strings and booleans.
+- Code values stay code.
+- A table that holds a function, or itself, is an error.
+- With `invoke name(...)` instead, `${headers}` would be a C++ braced initializer, not a table.
 
 # Limits
 

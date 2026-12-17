@@ -499,3 +499,45 @@ func TestLuaPackageDefines(t *testing.T) {
 		t.Errorf("got %q, %v, want %q", got, err, "nil")
 	}
 }
+
+func TestLuaTemplateTables(t *testing.T) {
+	lib := `macro includes(headers, opts) {
+  for _, h in ipairs(headers) do
+    gd.text("#include " .. h.path .. "\n")
+  end
+  if opts.mode then gd.text("// " .. opts.mode .. " " .. tostring(opts[true]) .. " " .. opts["two words"] .. " " .. opts[2.5] .. " " .. #opts.empty .. " " .. tostring(opts.code) .. "\n") end
+}
+template wrapper(name, headers = {}, opts = {}) {
+  class ${name} {
+    extends Node
+    @global decl {
+      invoke includes { ${headers}, ${opts} };
+    }
+  }
+}
+`
+	main := `invoke wrapper(Plain)
+invoke wrapper { "Rich", { { path = "<a.h>" }, { path = '"q\\"\n.h"' } },
+  { mode = "end", [true] = 1, ["two words"] = "x", [2.5] = "y", empty = {}, code = gd.code("f(1)") } }
+`
+	got, err := expandPackage(t, map[string]string{"main.gd++": main, "lib.gd++": lib})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, w := range []string{"#include <a.h>", "#include \"q\\\"\n#line 11 \"lib.gd++\"\n.h\"", "// end 1 x y 0 f(1)"} {
+		if !strings.Contains(got, w) {
+			t.Errorf("got: %s\nwant: %s", got, w)
+		}
+	}
+	if strings.Count(got, "#include") != 2 {
+		t.Errorf("got: %s\nwant 2 includes", got)
+	}
+	for _, tc := range []struct{ arg, want string }{
+		{`{ "X", { function() end } }`, "holds a function, or itself"},
+		{`{ "X", (function() local t = {}; t.t = t; return t end)() }`, "holds a function, or itself"},
+	} {
+		if _, err := expandPackage(t, map[string]string{"main.gd++": "invoke wrapper " + tc.arg + "\n", "lib.gd++": lib}); err == nil || !strings.Contains(err.Error(), tc.want) {
+			t.Errorf("%s gave %v, want %q", tc.arg, err, tc.want)
+		}
+	}
+}
